@@ -1,4 +1,87 @@
+#include "lemlib/api.hpp"
 #include "main.h"
+#include "const.cpp"
+
+pros::Controller controller(pros::E_CONTROLLER_MASTER);
+
+// drivetrain motors
+// TODO: for drive motors (once robot is built) change gearset and fwd/rev mode to fit the actual robot
+
+pros::motor_gearset_e drive_gearset = pros::E_MOTOR_GEARSET_18;
+
+pros::Motor motor_drive_rf(port_motor_drive_rf, drive_gearset, true);
+pros::Motor motor_drive_rb(port_motor_drive_rb, drive_gearset, true);
+pros::Motor motor_drive_rt(port_motor_drive_rt, drive_gearset, true);
+pros::Motor motor_drive_lf(port_motor_drive_lf, drive_gearset, true);
+pros::Motor motor_drive_lb(port_motor_drive_lb, drive_gearset, true);
+pros::Motor motor_drive_lt(port_motor_drive_lt, drive_gearset, true);
+
+pros::MotorGroup right_side_motors({
+	motor_drive_rf,
+	motor_drive_rb,
+	motor_drive_rt
+});
+pros::MotorGroup left_side_motors({
+	motor_drive_lf,
+	motor_drive_lb,
+	motor_drive_lt
+});
+
+// TODO: for drivetrain (once robot is built) edit this to match robot
+lemlib::Drivetrain drivetrain(&left_side_motors, // left motor group
+                              &right_side_motors, // right motor group
+                              11, // track width
+                              lemlib::Omniwheel::NEW_275, // using new 2.75" omnis
+                              257, // drivetrain rpm
+                              5 // horizontal drift
+);
+
+// TODO: for other motors (once robot is built) edit these to match the actual robot
+
+pros::Motor motor_intake(port_motor_intake, pros::E_MOTOR_GEARSET_06, false);
+
+pros::Imu inertial(port_inertial); // inertial sensor
+
+pros::ADIDigitalOut dig_out_chassis_pto_1 {pin_dig_out_chassis_pto_1};
+pros::ADIDigitalOut dig_out_chassis_pto_2 {pin_dig_out_chassis_pto_2};
+pros::ADIDigitalOut dig_out_stake_grabber_1 {pin_dig_out_stake_grabber_1};
+pros::ADIDigitalOut dig_out_stake_grabber_2 {pin_dig_out_stake_grabber_2};
+
+lemlib::OdomSensors sensors (
+    nullptr,
+    nullptr,
+    nullptr,
+    nullptr,
+    &inertial
+);
+
+// PID
+lemlib::ControllerSettings linearController(pid_lin_p, // proportional gain (kP)
+                                            pid_lin_i, // integral gain (kI)
+                                            pid_lin_d, // derivative gain (kD)
+                                            3, // anti windup
+                                            1, // small error range, in inches
+                                            100, // small error range timeout, in milliseconds
+                                            3, // large error range, in inches
+                                            500, // large error range timeout, in milliseconds
+                                            20 // maximum acceleration (slew)
+);
+
+//  0.5
+//  kd - 1
+// turning PID
+lemlib::ControllerSettings angularController(pid_rot_p, // proportional gain (kP)
+                                             pid_rot_i, // integral gain (kI)
+                                             pid_rot_d, // derivative gain (kD)
+                                             3, // anti windup
+                                             1, // small error range, in degrees
+                                             100, // small error range timeout, in milliseconds
+                                             3, // large error range, in degrees
+                                             500, // large error range timeout, in milliseconds
+                                             0 // maximum acceleration (slew)
+);
+
+lemlib::Chassis chassis(drivetrain, linearController, angularController, sensors);
 
 /**
  * A callback function for LLEMU's center button.
@@ -23,10 +106,31 @@ void on_center_button() {
  * to keep execution time for this mode under a few seconds.
  */
 void initialize() {
-	pros::lcd::initialize();
-	pros::lcd::set_text(1, "Hello PROS User!");
+    pros::lcd::initialize(); // initialize brain screen
+    chassis.calibrate(); // calibrate sensors
 
-	pros::lcd::register_btn1_cb(on_center_button);
+    // the default rate is 50. however, if you need to change the rate, you
+    // can do the following.
+    // lemlib::bufferedStdout().setRate(...);
+    // If you use bluetooth or a wired connection, you will want to have a rate of 10ms
+
+    // for more information on how the formatting for the loggers
+    // works, refer to the fmtlib docs
+
+    // thread to for brain screen and position logging
+    pros::Task screenTask([&]() {
+        lemlib::Pose pose(0, 0, 0);
+        while (true) {
+            // print robot location to the brain screen
+            pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
+            pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
+            pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading
+            // log position telemetry
+            lemlib::telemetrySink()->info("Chassis pose: {}", chassis.getPose());
+            // delay to save resources
+            pros::delay(50);
+        }
+    });
 }
 
 /**
@@ -58,7 +162,13 @@ void competition_initialize() {}
  * will be stopped. Re-enabling the robot will restart the task, not re-start it
  * from where it left off.
  */
-void autonomous() {}
+ASSET(random_test_path_jerryio_txt)
+
+// TODO: plan autonomous strategy, use jerryio to make route, and update txt file
+void autonomous() {
+	// follow the path in random_test_path_jerryio.txt
+	chassis.follow(random_test_path_jerryio_txt, 10, 2000);
+}
 
 /**
  * Runs the operator control code. This function will be started in its own task
