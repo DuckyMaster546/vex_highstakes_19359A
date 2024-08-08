@@ -1,96 +1,77 @@
 #include "lemlib/api.hpp"
 #include "main.h"
-#include "const.cpp"
 
+// pros::Motor front_left_motor(1, pros::E_MOTOR_GEARSET_06); // left_motor_group
+// pros::Motor middle_left_motor(-2, pros::E_MOTOR_GEAR_BLUE);		 // left_motor_group
+// pros::Motor back_left_motor(-3);								 // left_motor_group
+// pros::Motor front_right_motor(4, pros::E_MOTOR_GEAR_BLUE);		 // right_motor_group
+// pros::Motor middle_right_motor(5, pros::E_MOTOR_GEAR_BLUE);		 // right_motor_group
+// pros::Motor back_right_motor(6, pros::E_MOTOR_GEAR_BLUE);		 // right_motor_group
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
+pros::ADIDigitalOut clamp{'A'};
+pros::ADIDigitalOut frontintakeLift{'B'};
+pros::Motor frontIntakeConveyor(11);
+pros::Motor conveyorLift(12);
+pros::Distance distanceSensor(10);
+int clampStatus = 0;
+int frontIntakeLiftStatus = 0;
+int conveyorLiftStatus = 0;
+int macroStep = 0;
 
-// drivetrain motors
-// TODO: for drive motors (once robot is built) change gearset and fwd/rev mode to fit the actual robot
+// left motor group
+pros::MotorGroup left_motor_group({-1, -2, -3}, pros::MotorGearset::blue);
+// right motor group
+pros::MotorGroup right_motor_group({4, 5, 6}, pros::MotorGearset::blue);
 
-pros::motor_gearset_e drive_gearset = pros::E_MOTOR_GEARSET_18;
-
-pros::Motor motor_drive_rf(port_motor_drive_rf, drive_gearset, true);
-pros::Motor motor_drive_rb(port_motor_drive_rb, drive_gearset, true);
-pros::Motor motor_drive_rt(port_motor_drive_rt, drive_gearset, true);
-pros::Motor motor_drive_lf(port_motor_drive_lf, drive_gearset, true);
-pros::Motor motor_drive_lb(port_motor_drive_lb, drive_gearset, true);
-pros::Motor motor_drive_lt(port_motor_drive_lt, drive_gearset, true);
-
-pros::MotorGroup right_motor_group({
-	motor_drive_rf,
-	motor_drive_rb,
-	motor_drive_rt
-});
-pros::MotorGroup left_motor_group({
-	motor_drive_lf,
-	motor_drive_lb,
-	motor_drive_lt
-});
-
-// TODO: for drivetrain (once robot is built) edit this to match robot
-lemlib::Drivetrain drivetrain(&left_motor_group, // left motor group
-                              &right_motor_group, // right motor group
-                              12.5, // track width
-                              lemlib::Omniwheel::NEW_275, // using new 2.75" omnis
-                              450, // drivetrain rpm
-                              2 // horizontal drift
+// drivetrain settings
+lemlib::Drivetrain drivetrain(&left_motor_group,		  // left motor group
+							  &right_motor_group,		  // right motor group
+							  12.5,						  // 12.5 inch track width
+							  lemlib::Omniwheel::NEW_275, // using new 2.75" omnis
+							  450,						  // drivetrain rpm is 450
+							  2							  // horizontal drift is 2 (for now)
 );
 
-// TODO: for other motors (once robot is built) edit these to match the actual robot
-
-pros::Motor motor_intake(port_motor_intake, pros::E_MOTOR_GEARSET_06, false);
-
-pros::Imu inertial(port_inertial); // inertial sensor
-
-pros::ADIDigitalOut clamp{pin_dig_out_clamp}; int clampStatus = 0;
-pros::ADIDigitalOut dig_out_chassis_pto_2 {pin_dig_out_chassis_pto_2};
-pros::ADIDigitalOut dig_out_stake_grabber_1 {pin_dig_out_stake_grabber_1};
-pros::ADIDigitalOut dig_out_stake_grabber_2 {pin_dig_out_stake_grabber_2};
-
-lemlib::OdomSensors sensors (
-    nullptr,
-    nullptr,
-    nullptr,
-    nullptr,
-    &inertial
+lemlib::OdomSensors sensors(nullptr, // vertical tracking wheel 1, set to null
+							nullptr, // vertical tracking wheel 2, set to nullptr as we are using IMEs
+							nullptr, // horizontal tracking wheel 1
+							nullptr, // horizontal tracking wheel 2, set to nullptr as we don't have a second one
+							nullptr	 // inertial sensor
 );
 
-// PID
-lemlib::ControllerSettings linearController(pid_lin_p, // proportional gain (kP)
-                                            pid_lin_i, // integral gain (kI)
-                                            pid_lin_d, // derivative gain (kD)
-                                            3, // anti windup
-                                            1, // small error range, in inches
-                                            100, // small error range timeout, in milliseconds
-                                            3, // large error range, in inches
-                                            500, // large error range timeout, in milliseconds
-                                            20 // maximum acceleration (slew)
+// lateral PID controller
+lemlib::ControllerSettings lateral_controller(10,  // proportional gain (kP)
+											  0,   // integral gain (kI)
+											  3,   // derivative gain (kD)
+											  3,   // anti windup
+											  1,   // small error range, in inches
+											  100, // small error range timeout, in milliseconds
+											  3,   // large error range, in inches
+											  500, // large error range timeout, in milliseconds
+											  20   // maximum acceleration (slew)
 );
 
-//  0.5
-//  kd - 1
-// turning PID
-lemlib::ControllerSettings angularController(pid_rot_p, // proportional gain (kP)
-                                             pid_rot_i, // integral gain (kI)
-                                             pid_rot_d, // derivative gain (kD)
-                                             3, // anti windup
-                                             1, // small error range, in degrees
-                                             100, // small error range timeout, in milliseconds
-                                             3, // large error range, in degrees
-                                             500, // large error range timeout, in milliseconds
-                                             0 // maximum acceleration (slew)
+// angular PID controller
+lemlib::ControllerSettings angular_controller(2,   // proportional gain (kP)
+											  0,   // integral gain (kI)
+											  10,  // derivative gain (kD)
+											  3,   // anti windup
+											  1,   // small error range, in degrees
+											  100, // small error range timeout, in milliseconds
+											  3,   // large error range, in degrees
+											  500, // large error range timeout, in milliseconds
+											  0	   // maximum acceleration (slew)
 );
 
-lemlib::Chassis chassis(drivetrain, linearController, angularController, sensors);
+lemlib::Chassis chassis(drivetrain,			// drivetrain settings
+						lateral_controller, // lateral PID settings
+						angular_controller, // angular PID settings
+						sensors				// odometry sensors
+);
 
-/**
- * Runs initialization code. This occurs as soon as the program is started.
- *
- * All other competition modes are blocked by initialize; it is recommended
- * to keep execution time for this mode under a few seconds.
- */
 void initialize()
 {
+	conveyorLift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 	pros::lcd::initialize(); // initialize brain screen
 	chassis.calibrate();	 // calibrate sensors
 	// print position to brain screen
@@ -110,24 +91,20 @@ void disabled() {}
 
 void competition_initialize() {}
 
-ASSET(random_test_path_jerryio_txt)
+void autonomous() {}
 
-// TODO: plan autonomous strategy, use jerryio to make route, and update txt file
-void autonomous() {
-	// follow the path in random_test_path_jerryio.txt
-	chassis.follow(random_test_path_jerryio_txt, 10, 2000);
-}
+void opcontrol()
+{
 
-void opcontrol() {
-	pros::Controller master(pros::E_CONTROLLER_MASTER);
-	pros::Motor left_mtr(1);
-	pros::Motor right_mtr(2);
+	frontintakeLift.set_value(false);
+	clamp.set_value(false);
+	conveyorLift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 
-    // loop forever
+	// loop forever
 	while (true)
 	{
 
-		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R2))
+		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R1))
 		{
 			if (clampStatus == 0)
 			{
@@ -141,6 +118,65 @@ void opcontrol() {
 			};
 		};
 
+		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1))
+		{
+			if (frontIntakeLiftStatus == 0)
+			{
+				frontIntakeLiftStatus = 1;
+				frontintakeLift.set_value(true);
+			}
+			else if (frontIntakeLiftStatus == 1)
+			{
+				frontIntakeLiftStatus = 0;
+				frontintakeLift.set_value(false);
+			};
+		}
+
+		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
+		{
+			frontIntakeConveyor.move_velocity(-600);
+		}
+		else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2))
+		{
+			frontIntakeConveyor.move_velocity(600);
+		}
+		else
+		{
+			frontIntakeConveyor.move_velocity(0);
+		};
+
+		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_UP))
+		{
+			conveyorLift.move_velocity(100);
+		}
+		else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN))
+		{
+			conveyorLift.move_velocity(-100);
+		}
+		else
+		{
+			conveyorLift.move_velocity(0);
+		}
+
+		if (macroStep == 0)
+		{
+			if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_A))
+			{
+				frontIntakeConveyor.move_velocity(-600);
+				macroStep++;
+			}
+		}
+		else if (macroStep == 1)
+		{
+			frontIntakeConveyor.move_velocity(-600);
+			int currentDistance = distanceSensor.get();
+			if (currentDistance < 50)
+			{
+				frontIntakeConveyor.move_velocity(0);
+				macroStep = 0;
+			}
+		}
+
 		// get left y and right y positions
 		int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
 		int rightY = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_Y);
@@ -151,4 +187,4 @@ void opcontrol() {
 		// delay to save resources
 		pros::delay(5);
 	}
-}
+};
