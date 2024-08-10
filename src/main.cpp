@@ -13,20 +13,47 @@ pros::ADIDigitalOut frontintakeLift{'B'};
 pros::Motor frontIntakeConveyor(11);
 pros::Motor conveyorLift(12);
 pros::Distance distanceSensor(10);
+pros::Imu inertialSensor(1);
 int clampStatus = 0;
 int frontIntakeLiftStatus = 0;
 int conveyorLiftStatus = 0;
 int macroStep = 0;
 
+// pros::motor_gearset_e drive_gearset = pros::E_MOTOR_GEARSET_06;
+
+// // left motor group
+// pros::MotorGroup left_motor_group({-1, -2, -3}, drive_gearset);
+// // right motor group
+// pros::MotorGroup right_motor_group({4, 5, 6}, drive_gearset);
+
+pros::motor_gearset_e drive_gearset = pros::E_MOTOR_GEARSET_06;
+
+// 1 front, 2 middle, 3 back; l left, r right
+pros::Motor motor_drive_l1(18, drive_gearset, true);
+pros::Motor motor_drive_l2(19, drive_gearset, true);
+pros::Motor motor_drive_l3(20, drive_gearset, true);
+
+pros::Motor motor_drive_r1(15, drive_gearset, false);
+pros::Motor motor_drive_r2(16, drive_gearset, false);
+pros::Motor motor_drive_r3(17, drive_gearset, false);
+
 // left motor group
-pros::MotorGroup left_motor_group({-1, -2, -3}, pros::MotorGearset::blue);
+pros::MotorGroup left_motor_group({
+	motor_drive_l1,
+	motor_drive_l2,
+	motor_drive_l3
+});
 // right motor group
-pros::MotorGroup right_motor_group({4, 5, 6}, pros::MotorGearset::blue);
+pros::MotorGroup right_motor_group({
+	motor_drive_r1,
+	motor_drive_r2,
+	motor_drive_r3
+});
 
 // drivetrain settings
 lemlib::Drivetrain drivetrain(&left_motor_group,		  // left motor group
 							  &right_motor_group,		  // right motor group
-							  12.5,						  // 12.5 inch track width
+							  12.0 + (6.5/16.0),						  // inch track width
 							  lemlib::Omniwheel::NEW_275, // using new 2.75" omnis
 							  450,						  // drivetrain rpm is 450
 							  2							  // horizontal drift is 2 (for now)
@@ -36,7 +63,7 @@ lemlib::OdomSensors sensors(nullptr, // vertical tracking wheel 1, set to null
 							nullptr, // vertical tracking wheel 2, set to nullptr as we are using IMEs
 							nullptr, // horizontal tracking wheel 1
 							nullptr, // horizontal tracking wheel 2, set to nullptr as we don't have a second one
-							nullptr	 // inertial sensor
+							&inertialSensor	 // inertial sensor
 );
 
 // lateral PID controller
@@ -52,15 +79,16 @@ lemlib::ControllerSettings lateral_controller(10,  // proportional gain (kP)
 );
 
 // angular PID controller
-lemlib::ControllerSettings angular_controller(2,   // proportional gain (kP)
+lemlib::ControllerSettings angular_controller(5,   // proportional gain (kP)
 											  0,   // integral gain (kI)
-											  10,  // derivative gain (kD)
+											  36.5,  // derivative gain (kD) // 37 is a tiny bit too high, 35 is a tiny bit too low, 36 still undershoots by a tiny bit, so does 36.5 (this comment was added before adjusting the next vars)
+											  // TODO: double check that the vars below work, as we have only tested the above 3 so far.
 											  3,   // anti windup
 											  1,   // small error range, in degrees
 											  100, // small error range timeout, in milliseconds
 											  3,   // large error range, in degrees
 											  500, // large error range timeout, in milliseconds
-											  0	   // maximum acceleration (slew)
+											  20	   // maximum acceleration (slew)
 );
 
 lemlib::Chassis chassis(drivetrain,			// drivetrain settings
@@ -91,7 +119,10 @@ void disabled() {}
 
 void competition_initialize() {}
 
-void autonomous() {}
+void autonomous() {
+	chassis.setPose(0, 0, 0);
+	chassis.turnToHeading(90, 100000);
+}
 
 void opcontrol()
 {
