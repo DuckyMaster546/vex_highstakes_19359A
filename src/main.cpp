@@ -66,23 +66,37 @@ lemlib::OdomSensors sensors(nullptr, // vertical tracking wheel 1, set to null
 							&inertialSensor	 // inertial sensor
 );
 
+/*
+LATERAL DATA:
+kP:
+10: no oscillation or overshoot
+15: overshoot, goes back, no oscillation
+20: overshoot, goes back, no oscillation, but when it overshoots it leans forward
+25: overshoot, goes back, tiniest bit of oscillation (goes forward, goes back tiny bit then fwd tiny bit then stops), leans forward on overshoot
+25 seems good for kP
+
+went up to 30 for kD, 30 is where the lean gets less
+
+
+
+*/
+
 // lateral PID controller
-lemlib::ControllerSettings lateral_controller(10,  // proportional gain (kP)
+lemlib::ControllerSettings lateral_controller(15,// proportional gain (kP)
 											  0,   // integral gain (kI)
 											  3,   // derivative gain (kD)
-											  3,   // anti windup
-											  1,   // small error range, in inches
-											  100, // small error range timeout, in milliseconds
-											  3,   // large error range, in inches
-											  500, // large error range timeout, in milliseconds
-											  20   // maximum acceleration (slew)
+											  3, // anti windup
+                                              1, // small error range, in inches
+                                              100, // small error range timeout, in milliseconds
+                                              3, // large error range, in inches
+                                              500, // large error range timeout, in milliseconds
+                                              20 // maximum acceleration (slew)
 );
 
 // angular PID controller
 lemlib::ControllerSettings angular_controller(5,   // proportional gain (kP)
 											  0,   // integral gain (kI)
-											  36.5,  // derivative gain (kD) // 37 is a tiny bit too high, 35 is a tiny bit too low, 36 still undershoots by a tiny bit, so does 36.5 (this comment was added before adjusting the next vars)
-											  // TODO: double check that the vars below work, as we have only tested the above 3 so far.
+											  38,  // derivative gain (kD) // 37 is a tiny bit too high, 35 is a tiny bit too low, 36 still undershoots by a tiny bit, so does 36.5 (this comment was added before adjusting the next vars)
 											  3,   // anti windup
 											  1,   // small error range, in degrees
 											  100, // small error range timeout, in milliseconds
@@ -101,7 +115,6 @@ void initialize()
 {
 	conveyorLift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 	pros::lcd::initialize(); // initialize brain screen
-	chassis.calibrate();	 // calibrate sensors
 	// print position to brain screen
 	pros::Task screen_task([&]()
 						   {
@@ -119,13 +132,33 @@ void disabled() {}
 
 void competition_initialize() {}
 
+// void autonomous() {
+// 	chassis.calibrate(true);	 // calibrate sensors including the IMU as it is needed in auton
+
+// 	chassis.setPose(0, 0, 0);
+//     // move 48" forwards
+//     // chassis.moveToPoint(0, 48, 7000);
+// 	// chassis.moveToPoint(30, 25, 4000, {.forwards = false}, true);
+// 	// chassis.moveToPoint(0, 0, 8000, {.forwards = false}, true);
+// 	// chassis.turnToHeading(0, 1000);
+
+// 	chassis.setPose(0,0,0); // the robot now things that its at (0,0) with heading of 0 degrees
+// 	chassis.swingToHeading(180, DriveSide::RIGHT, 4000, {.direction = AngularDirection::CW_CLOCKWISE}); // swing to face 45 degrees, with a timeout of 4000 ms
+// 	chassis.swingToHeading(360, DriveSide::RIGHT, 4000, {.direction = AngularDirection::CW_CLOCKWISE}); // swing to face 45 degrees, with a timeout of 4000 ms
+
+// }
+
+
 void autonomous() {
+	// follow the path in random_test_path_jerryio.txt
 	chassis.setPose(0, 0, 0);
-	chassis.turnToHeading(90, 100000);
+	chassis.moveToPoint(0, 48, 2000);
+
 }
 
 void opcontrol()
 {
+	chassis.calibrate(false);	 // calibrate sensors but not the IMU as it is not needed in driver control
 
 	frontintakeLift.set_value(false);
 	clamp.set_value(false);
