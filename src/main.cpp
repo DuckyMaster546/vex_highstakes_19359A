@@ -1,12 +1,6 @@
 #include "lemlib/api.hpp"
 #include "main.h"
 
-// pros::Motor front_left_motor(1, pros::E_MOTOR_GEARSET_06); // left_motor_group
-// pros::Motor middle_left_motor(-2, pros::E_MOTOR_GEAR_BLUE);		 // left_motor_group
-// pros::Motor back_left_motor(-3);								 // left_motor_group
-// pros::Motor front_right_motor(4, pros::E_MOTOR_GEAR_BLUE);		 // right_motor_group
-// pros::Motor middle_right_motor(5, pros::E_MOTOR_GEAR_BLUE);		 // right_motor_group
-// pros::Motor back_right_motor(6, pros::E_MOTOR_GEAR_BLUE);		 // right_motor_group
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::ADIDigitalOut clamp{'A'};
 pros::ADIDigitalOut frontintakeLift{'B'};
@@ -19,36 +13,12 @@ int frontIntakeLiftStatus = 0;
 int conveyorLiftStatus = 0;
 int macroStep = 0;
 
-// pros::motor_gearset_e drive_gearset = pros::E_MOTOR_GEARSET_06;
-
-// // left motor group
-// pros::MotorGroup left_motor_group({-1, -2, -3}, drive_gearset);
-// // right motor group
-// pros::MotorGroup right_motor_group({4, 5, 6}, drive_gearset);
-
-pros::motor_gearset_e drive_gearset = pros::E_MOTOR_GEARSET_06;
-
-// 1 front, 2 middle, 3 back; l left, r right
-pros::Motor motor_drive_l1(18, drive_gearset, true);
-pros::Motor motor_drive_l2(19, drive_gearset, true);
-pros::Motor motor_drive_l3(20, drive_gearset, true);
-
-pros::Motor motor_drive_r1(15, drive_gearset, false);
-pros::Motor motor_drive_r2(16, drive_gearset, false);
-pros::Motor motor_drive_r3(17, drive_gearset, false);
+auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
 // left motor group
-pros::MotorGroup left_motor_group({
-	motor_drive_l1,
-	motor_drive_l2,
-	motor_drive_l3
-});
+pros::MotorGroup left_motor_group({-18, -19, -20}, drive_gearset);
 // right motor group
-pros::MotorGroup right_motor_group({
-	motor_drive_r1,
-	motor_drive_r2,
-	motor_drive_r3
-});
+pros::MotorGroup right_motor_group({15, 16, 17}, drive_gearset);
 
 // drivetrain settings
 lemlib::Drivetrain drivetrain(&left_motor_group,		  // left motor group
@@ -65,21 +35,6 @@ lemlib::OdomSensors sensors(nullptr, // vertical tracking wheel 1, set to null
 							nullptr, // horizontal tracking wheel 2, set to nullptr as we don't have a second one
 							&inertialSensor	 // inertial sensor
 );
-
-/*
-LATERAL DATA:
-kP:
-10: no oscillation or overshoot
-15: overshoot, goes back, no oscillation
-20: overshoot, goes back, no oscillation, but when it overshoots it leans forward
-25: overshoot, goes back, tiniest bit of oscillation (goes forward, goes back tiny bit then fwd tiny bit then stops), leans forward on overshoot
-25 seems good for kP
-
-went up to 30 for kD, 30 is where the lean gets less
-
-
-
-*/
 
 // lateral PID controller
 lemlib::ControllerSettings lateral_controller(15,// proportional gain (kP)
@@ -132,33 +87,20 @@ void disabled() {}
 
 void competition_initialize() {}
 
-// void autonomous() {
-// 	chassis.calibrate(true);	 // calibrate sensors including the IMU as it is needed in auton
-
-// 	chassis.setPose(0, 0, 0);
-//     // move 48" forwards
-//     // chassis.moveToPoint(0, 48, 7000);
-// 	// chassis.moveToPoint(30, 25, 4000, {.forwards = false}, true);
-// 	// chassis.moveToPoint(0, 0, 8000, {.forwards = false}, true);
-// 	// chassis.turnToHeading(0, 1000);
-
-// 	chassis.setPose(0,0,0); // the robot now things that its at (0,0) with heading of 0 degrees
-// 	chassis.swingToHeading(180, DriveSide::RIGHT, 4000, {.direction = AngularDirection::CW_CLOCKWISE}); // swing to face 45 degrees, with a timeout of 4000 ms
-// 	chassis.swingToHeading(360, DriveSide::RIGHT, 4000, {.direction = AngularDirection::CW_CLOCKWISE}); // swing to face 45 degrees, with a timeout of 4000 ms
-
-// }
-
-
 void autonomous() {
-	// follow the path in random_test_path_jerryio.txt
-	chassis.setPose(0, 0, 0);
-	chassis.moveToPoint(0, 48, 2000);
+	chassis.calibrate(true);	 // calibrate sensors
 
+	chassis.setPose(0, 0, 0);
+	chassis.moveToPose(0, -24, 0, 10000, {.forwards = false}, false);
+	clamp.set_value(true);
+	pros::delay(1000);
+	chassis.moveToPose(0, 24, 0, 10000, {.forwards = true}, false);
+	frontIntakeConveyor.move_velocity(600);
 }
 
 void opcontrol()
 {
-	chassis.calibrate(false);	 // calibrate sensors but not the IMU as it is not needed in driver control
+	chassis.calibrate(false);	 // calibrate sensors
 
 	frontintakeLift.set_value(false);
 	clamp.set_value(false);
