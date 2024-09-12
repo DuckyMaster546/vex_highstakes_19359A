@@ -68,6 +68,7 @@ lemlib::Chassis chassis(drivetrain,			// drivetrain settings
 
 void initialize()
 {
+	chassis.calibrate(true);
 	conveyorLift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 	pros::lcd::initialize(); // initialize brain screen
 	// print position to brain screen
@@ -87,21 +88,81 @@ void disabled() {}
 
 void competition_initialize() {}
 
-void autonomous() {
-	chassis.calibrate(true);	 // calibrate sensors
+void auton_init() {
+	conveyorLift.move_relative(90*900.0/360.0, 200);
+	frontintakeLift.set_value(true);
+}
 
-	chassis.setPose(0, 0, 0);
-	chassis.moveToPose(0, -24, 0, 10000, {.forwards = false}, false);
+void auton_positive_red_OLD() {
+	// THIS IS THE OLD UNFINISHED ROUTE BEFORE THE GAME MANUAL CHANGE
+	int timeoutMultiplier = 4; //testing
+	chassis.setPose(-50, -36, 270); // set starting position
+	chassis.moveToPoint(-12, -36, 3000*timeoutMultiplier, {.forwards = false});
+	chassis.turnToPoint(0, -48, 1000*timeoutMultiplier, {.forwards = false});
+	chassis.moveToPoint(-5, -43, 2000*timeoutMultiplier, {.forwards = false}, false);
+	// chassis.moveToPose(-5, -43, 130, 2000*timeoutMultiplier, {.forwards = false}, false); // <-- wrote this last meeting but didn't test
 	clamp.set_value(true);
-	pros::delay(1000);
-	chassis.moveToPose(0, 24, 0, 10000, {.forwards = true}, false);
-	frontIntakeConveyor.move_velocity(600);
+	frontIntakeConveyor.move_velocity(-600);
+	pros::delay(200*timeoutMultiplier);
+	chassis.turnToPoint(-24, -48, 1000*timeoutMultiplier, {.forwards = true, .direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE});
+	chassis.moveToPoint(-24, -48, 2000*timeoutMultiplier, {.forwards = true});
+	pros::delay(2000*timeoutMultiplier);
+	clamp.set_value(false);
+	frontIntakeConveyor.move_velocity(0);
+	chassis.turnToPoint(-24, -24, 1000*timeoutMultiplier, {.forwards = false, .direction = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE});
+	chassis.moveToPose(-24, -36, 0, 3000*timeoutMultiplier, {.forwards = false}, false);
+	clamp.set_value(true);
+	chassis.turnToPoint(-48, 0, 1000*timeoutMultiplier, {.forwards = true, .direction = lemlib::AngularDirection::CW_CLOCKWISE});
+	frontIntakeConveyor.move_velocity(-600);
+	chassis.moveToPoint(-42, -6, 2000*timeoutMultiplier, {.forwards = true}, false);
+	pros::delay(2000*timeoutMultiplier);
+	chassis.turnToHeading(90, 1000*timeoutMultiplier, {.direction = lemlib::AngularDirection::CW_CLOCKWISE});
+	frontIntakeConveyor.move_velocity(0);
+	chassis.moveToPoint(-24, 9, 3000*timeoutMultiplier, {.forwards = true}, false);
+}
+
+auto dir_ccw = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
+auto dir_cw = lemlib::AngularDirection::CW_CLOCKWISE;
+
+void auton_positive_red() {
+	int timeoutMultiplier = 1; //testing
+	chassis.setPose(-55, -62.125, 270);
+	chassis.moveToPoint(-24.465217657, -62.125, 2000*timeoutMultiplier, {.forwards=false});
+	// face the stake in the middle
+	chassis.turnToHeading(240, 1000*timeoutMultiplier, {.direction=dir_ccw});
+	chassis.moveToPoint(-24.4652, -62.125, 2000*timeoutMultiplier, {.forwards=false});
+	chassis.moveToPose(-8.876760389, -53.125, 240, 2000*timeoutMultiplier, {.forwards=false}, false);
+	clamp.set_value(true);
+	pros::delay(500*timeoutMultiplier);
+	frontIntakeConveyor.move_velocity(-600);
+	// face the ring that is at (-24, -48)
+	chassis.turnToHeading(288.7, 2000*timeoutMultiplier, {.direction=dir_cw});
+	chassis.moveToPoint(-24, -48, 2000*timeoutMultiplier, {.forwards=true}, false);
+	pros::delay(2000*timeoutMultiplier);
+	clamp.set_value(false);
+	chassis.turnToHeading(180, 1000*timeoutMultiplier, {.direction=dir_ccw});
+}
+
+void autonomous() {
+	auton_init();
+
+	auton_positive_red();
+
+	// chassis.setPose(0, 0, 0);
+	// chassis.moveToPose(0, -24, 0, 10000, {.forwards = false}, false);
+	// clamp.set_value(true);
+	// pros::delay(1000);
+	// chassis.moveToPose(0, 24, 0, 10000, {.forwards = true}, false);
+	// frontIntakeConveyor.move_velocity(-600);
+	// chassis.moveToPose(0, 36, 0, 10000, {.forwards = true}, false);
+	// pros::delay(1000);
+	// chassis.moveToPose(0, 0, 0, 10000, {.forwards = true}, false);
+	// pros::delay(1000);
+	// frontIntakeConveyor.move_velocity(0);
 }
 
 void opcontrol()
 {
-	chassis.calibrate(false);	 // calibrate sensors
-
 	frontintakeLift.set_value(false);
 	clamp.set_value(false);
 	conveyorLift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
