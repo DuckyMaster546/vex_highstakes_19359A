@@ -127,20 +127,33 @@ auto dir_cw = lemlib::AngularDirection::CW_CLOCKWISE;
 void auton_positive_red() {
 	int timeoutMultiplier = 1; //testing
 	chassis.setPose(-55, -62.125, 270);
-	chassis.moveToPoint(-24.465217657, -62.125, 2000*timeoutMultiplier, {.forwards=false});
+	chassis.moveToPose(-24.465217657, -62.125, 270, 2000*timeoutMultiplier, {.forwards=false, .minSpeed=100});
 	// face the stake in the middle
-	chassis.turnToHeading(240, 1000*timeoutMultiplier, {.direction=dir_ccw});
-	chassis.moveToPoint(-24.4652, -62.125, 2000*timeoutMultiplier, {.forwards=false});
-	chassis.moveToPose(-8.876760389, -53.125, 240, 2000*timeoutMultiplier, {.forwards=false}, false);
+	// chassis.turnToHeading(240, 1000*timeoutMultiplier, {.direction=dir_ccw});
+	chassis.turnToPoint(0, -48, 1000*timeoutMultiplier, {.forwards=false, .direction=dir_ccw});
+	// chassis.moveToPoint(-24.4652, -62.125, 2000*timeoutMultiplier, {.forwards=false});
+	// chassis.moveToPoint(-8.876760389, -53.125, 2000*timeoutMultiplier, {.forwards=false}, false);
+	chassis.moveToPoint(-9.09326674, -53.25, 2000*timeoutMultiplier, {.forwards=false}, false);
 	clamp.set_value(true);
 	pros::delay(500*timeoutMultiplier);
 	frontIntakeConveyor.move_velocity(-600);
-	// face the ring that is at (-24, -48)
-	chassis.turnToHeading(288.7, 2000*timeoutMultiplier, {.direction=dir_cw});
-	chassis.moveToPoint(-24, -48, 2000*timeoutMultiplier, {.forwards=true}, false);
+	chassis.turnToHeading(288.7, 2000*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=70}); // face the ring that is at (-24, -48)
+	chassis.moveToPoint(-24, -48, 2000*timeoutMultiplier, {.forwards=true, .maxSpeed=90}, false);
 	pros::delay(2000*timeoutMultiplier);
 	clamp.set_value(false);
-	chassis.turnToHeading(180, 1000*timeoutMultiplier, {.direction=dir_ccw});
+	pros::delay(500*timeoutMultiplier);
+	chassis.turnToHeading(180, 1000*timeoutMultiplier, {.direction=dir_ccw}); // face the second stake (which is at -24, -24)
+	return;
+	chassis.moveToPose(-24, -34.25, 180, 2000*timeoutMultiplier, {.forwards=false}, false);
+	clamp.set_value(true);
+	pros::delay(500*timeoutMultiplier);
+	chassis.turnToHeading(35, 1000*timeoutMultiplier, {.direction=dir_cw}, false);
+	frontIntakeConveyor.move_velocity(-600);
+	chassis.moveToPoint(-48, 0, 3000*timeoutMultiplier, {.forwards=true});
+	pros::delay(2000*timeoutMultiplier);
+	chassis.turnToHeading(-90, 1000*timeoutMultiplier, {.direction=dir_ccw}, false);
+	frontIntakeConveyor.move_velocity(0);
+	chassis.moveToPose(-33.5, 0, -90, 2000*timeoutMultiplier, {.forwards=false}); // contact ladder
 }
 
 void autonomous() {
