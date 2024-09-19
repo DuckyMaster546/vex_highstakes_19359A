@@ -12,6 +12,7 @@ int clampStatus = 0;
 int frontIntakeLiftStatus = 0;
 int conveyorLiftStatus = 0;
 int macroStep = 0;
+int32_t macroButtonState = 0;
 
 auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
@@ -225,7 +226,7 @@ void opcontrol()
 			frontIntakeConveyor.move_velocity(0);
 		};
 
-		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_UP))
+		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_RIGHT))
 		{
 			conveyorLift.move_velocity(100);
 		}
@@ -238,22 +239,25 @@ void opcontrol()
 			conveyorLift.move_velocity(0);
 		}
 
-		if (macroStep == 0)
-		{
-			if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_A))
-			{
-				frontIntakeConveyor.move_velocity(-600);
-				macroStep++;
-			}
-		}
-		else if (macroStep == 1)
-		{
-			frontIntakeConveyor.move_velocity(-600);
-			int currentDistance = distanceSensor.get();
-			if (currentDistance < 50)
+		if (macroButtonState != controller.get_digital(pros::E_CONTROLLER_DIGITAL_A)) {
+			macroButtonState = controller.get_digital(pros::E_CONTROLLER_DIGITAL_A);
+
+			if (macroStep == 0)
 			{
 				frontIntakeConveyor.move_velocity(0);
-				macroStep = 0;
+				if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_A))
+				{
+					macroStep = 1;
+				}
+			}
+			else if (macroStep == 1)
+			{
+				frontIntakeConveyor.move_velocity(-600);
+				int currentDistance = distanceSensor.get();
+				if (currentDistance < 50)
+				{
+					macroStep = 0;
+				}
 			}
 		}
 
