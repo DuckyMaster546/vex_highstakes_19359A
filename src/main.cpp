@@ -6,13 +6,13 @@ pros::ADIDigitalOut clamp{'A'};
 pros::ADIDigitalOut frontintakeLift{'B'};
 pros::Motor frontIntakeConveyor(11);
 pros::Motor conveyorLift(12);
-pros::Distance distanceSensor(10);
+// pros::Distance distanceSensor(10);
+pros::Optical opticalSensor(10);
 pros::Imu inertialSensor(1);
 int clampStatus = 0;
 int frontIntakeLiftStatus = 0;
 int conveyorLiftStatus = 0;
-int macroStep = 0;
-int32_t macroButtonState = 0;
+bool autoIntakeStatus = 0;
 
 auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
@@ -213,19 +213,6 @@ void opcontrol()
 			};
 		}
 
-		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
-		{
-			frontIntakeConveyor.move_velocity(-600);
-		}
-		else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2))
-		{
-			frontIntakeConveyor.move_velocity(600);
-		}
-		else
-		{
-			frontIntakeConveyor.move_velocity(0);
-		};
-
 		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_RIGHT))
 		{
 			conveyorLift.move_velocity(100);
@@ -239,25 +226,58 @@ void opcontrol()
 			conveyorLift.move_velocity(0);
 		}
 
-		if (macroButtonState != controller.get_digital(pros::E_CONTROLLER_DIGITAL_A)) {
-			macroButtonState = controller.get_digital(pros::E_CONTROLLER_DIGITAL_A);
+		/*
+		when click Y, the macro starts
+		while the macro is running:
+			intake intakes
+			if detect ring that is NOT our team color then:
+				stop the macro
+			(no else)
+			if click A:
+				cancel, stop the macro
+		*/
 
-			if (macroStep == 0)
-			{
-				frontIntakeConveyor.move_velocity(0);
-				if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_A))
-				{
-					macroStep = 1;
-				}
+		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_Y)) {
+			// start the auto intaker
+			autoIntakeStatus = true;
+		}
+		else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_A)) {
+			autoIntakeStatus = false;
+		}
+
+		if (autoIntakeStatus) {
+			// automatic intake
+			frontIntakeConveyor.move_velocity(-300);
+
+			double opticalH = opticalSensor.get_hue(); // detect color the optical sensor is seeing
+
+			// TESTING PURPOSES: on team red
+			if (opticalH > 345 || opticalH < 15) {
+				// red detected
+				controller.print(0, 0, "red     ");
 			}
-			else if (macroStep == 1)
+			else if (opticalH > 110 && opticalH < 210) {
+				// blue detected
+				controller.print(0, 0, "blue    ");
+				autoIntakeStatus = false;
+			}
+			else {
+				controller.print(0, 0, "no color");
+			}
+		}
+		else {
+			// manual intake control
+			if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
 			{
 				frontIntakeConveyor.move_velocity(-600);
-				int currentDistance = distanceSensor.get();
-				if (currentDistance < 50)
-				{
-					macroStep = 0;
-				}
+			}
+			else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2))
+			{
+				frontIntakeConveyor.move_velocity(600);
+			}
+			else
+			{
+				frontIntakeConveyor.move_velocity(0);
 			}
 		}
 
