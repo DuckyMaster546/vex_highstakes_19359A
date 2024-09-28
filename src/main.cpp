@@ -12,7 +12,9 @@ pros::Imu inertialSensor(1);
 int clampStatus = 0;
 int frontIntakeLiftStatus = 0;
 int conveyorLiftStatus = 0;
-bool autoIntakeStatus = 0;
+int autoIntakeStatus = 0;
+int autoIntakeBackStartTime;
+const int autoIntakeBackMaxTime = 200; // in driver ctrl for auto intake macro when detected ring of opposite color, how long to jerk backwards for (ms)
 
 auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
@@ -239,13 +241,13 @@ void opcontrol()
 
 		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_Y)) {
 			// start the auto intaker
-			autoIntakeStatus = true;
+			autoIntakeStatus = 1;
 		}
 		else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_A)) {
-			autoIntakeStatus = false;
+			autoIntakeStatus = 0;
 		}
 
-		if (autoIntakeStatus) {
+		if (autoIntakeStatus == 1) {
 			// automatic intake
 			frontIntakeConveyor.move_velocity(-300);
 
@@ -254,18 +256,18 @@ void opcontrol()
 			// TESTING PURPOSES: on team red
 			if (opticalH > 345 || opticalH < 15) {
 				// red detected
-				controller.print(0, 0, "red     ");
+				// controller.print(0, 0, "red     ");
 			}
 			else if (opticalH > 110 && opticalH < 210) {
 				// blue detected
-				controller.print(0, 0, "blue    ");
-				autoIntakeStatus = false;
+				// controller.print(0, 0, "blue    ");
+				autoIntakeStatus = 2;
 			}
 			else {
 				controller.print(0, 0, "no color");
 			}
 		}
-		else {
+		else if (autoIntakeStatus == 0) {
 			// manual intake control
 			if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
 			{
@@ -280,6 +282,16 @@ void opcontrol()
 				frontIntakeConveyor.move_velocity(0);
 			}
 		}
+		else if (autoIntakeStatus == 2) {
+			frontIntakeConveyor.move_velocity(300);
+			autoIntakeStatus = 3;
+			autoIntakeBackStartTime = pros::millis();
+		}
+		else if (autoIntakeStatus == 3) {
+			if (pros::millis() - autoIntakeBackStartTime > autoIntakeBackMaxTime) {
+				autoIntakeStatus = 1;
+			}
+		}
 
 		// get left y and right y positions
 		int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
@@ -289,6 +301,6 @@ void opcontrol()
 		chassis.tank(leftY, rightY);
 
 		// delay to save resources
-		pros::delay(5);
+		pros::delay(1);
 	}
 };
