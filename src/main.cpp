@@ -4,6 +4,7 @@
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::ADIDigitalOut clamp{'A'};
 pros::ADIDigitalOut frontintakeLift{'B'};
+pros::ADIDigitalOut climbHolder{'D'};
 pros::Motor frontIntakeConveyor(11);
 pros::Motor conveyorLift(12);
 // pros::Distance distanceSensor(10);
@@ -14,7 +15,9 @@ int frontIntakeLiftStatus = 0;
 int conveyorLiftStatus = 0;
 int autoIntakeStatus = 0;
 int autoIntakeBackStartTime;
-const int autoIntakeBackMaxTime = 200; // in driver ctrl for auto intake macro when detected ring of opposite color, how long to jerk backwards for (ms)
+int autoIntakeDetectTime;
+const int autoIntakeBackMaxTime = 250; // in driver ctrl for auto intake macro when detected ring of opposite color, how long to jerk backwards for (ms)
+const int autoIntakeFlickDelay = 50; // how long after detect opp ring to start flick
 
 auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
@@ -71,6 +74,7 @@ lemlib::Chassis chassis(drivetrain,			// drivetrain settings
 
 void initialize()
 {
+	climbHolder.set_value(true);
 	chassis.calibrate(true);
 	conveyorLift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 	pros::lcd::initialize(); // initialize brain screen
@@ -261,6 +265,7 @@ void opcontrol()
 			else if (opticalH > 110 && opticalH < 210) {
 				// blue detected
 				// controller.print(0, 0, "blue    ");
+				autoIntakeDetectTime = pros::millis();
 				autoIntakeStatus = 2;
 			}
 			else {
@@ -283,9 +288,11 @@ void opcontrol()
 			}
 		}
 		else if (autoIntakeStatus == 2) {
-			frontIntakeConveyor.move_velocity(300);
-			autoIntakeStatus = 3;
-			autoIntakeBackStartTime = pros::millis();
+			if (pros::millis() - autoIntakeDetectTime > autoIntakeFlickDelay) {
+				frontIntakeConveyor.move_velocity(300);
+				autoIntakeStatus = 3;
+				autoIntakeBackStartTime = pros::millis();
+			}
 		}
 		else if (autoIntakeStatus == 3) {
 			if (pros::millis() - autoIntakeBackStartTime > autoIntakeBackMaxTime) {
