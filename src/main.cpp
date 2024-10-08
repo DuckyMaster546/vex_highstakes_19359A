@@ -152,15 +152,16 @@ void auton_positive_red() {
 	clamp.set_value(true);
 	pros::delay(500*timeoutMultiplier);
 	frontIntakeConveyor.move_velocity(-600);
-	chassis.turnToHeading(288.7, 2000*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=70}); // face the ring that is at (-24, -48)
-	chassis.moveToPoint(-24, -48, 2000*timeoutMultiplier, {.forwards=true, .maxSpeed=90}, false);
+	chassis.turnToHeading(289.4, 2000*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=70}); // face the ring that is at (-24, -48)
+	chassis.moveToPose(-21.5, -49, 289.4, 2000*timeoutMultiplier, {.forwards=true, .maxSpeed=90}, false);
 	pros::delay(2000*timeoutMultiplier);
 	clamp.set_value(false);
 	pros::delay(500*timeoutMultiplier);
-	chassis.turnToHeading(180, 1000*timeoutMultiplier, {.direction=dir_ccw}); // face the second stake (which is at -24, -24)
-	return;
-	chassis.moveToPose(-24, -34.25, 180, 2000*timeoutMultiplier, {.forwards=false}, false);
+	chassis.turnToHeading(180, 2000*timeoutMultiplier, {.direction=dir_ccw, .maxSpeed=90}, false); // face the second stake (which is at -24, -24)
+	chassis.setPose(-24, -48, 180);
+	chassis.moveToPoint(-24, -33.5 /*changed from 34.5 to 33.5, need to test new value*/, 2000*timeoutMultiplier, {.forwards=false}, false);
 	clamp.set_value(true);
+	return;
 	pros::delay(500*timeoutMultiplier);
 	chassis.turnToHeading(35, 1000*timeoutMultiplier, {.direction=dir_cw}, false);
 	frontIntakeConveyor.move_velocity(-600);
