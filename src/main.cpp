@@ -13,11 +13,19 @@ pros::Imu inertialSensor(1);
 int clampStatus = 0;
 int frontIntakeLiftStatus = 0;
 int conveyorLiftStatus = 0;
+
 int autoIntakeStatus = 0;
 int autoIntakeBackStartTime;
 int autoIntakeDetectTime;
-const int autoIntakeBackMaxTime = 250; // in driver ctrl for auto intake macro when detected ring of opposite color, how long to jerk backwards for (ms)
-const int autoIntakeFlickDelay = 50; // how long after detect opp ring to start flick
+
+const int autoIntakeFlickBackMaxTime = 250; // in driver ctrl for auto intake macro when detected ring of opposite color, how long to jerk backwards for (ms)
+const int autoIntakeFlickBackDelay = 35; // how long after detect opp ring to start flick
+
+const int autoIntakeWallStakeMaxTime = 2000;
+const int autoIntakeWallStakeDelay = 0;
+
+bool intakeBtnPressed = false;
+bool intakeBackBtnPressed = false;
 
 auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
@@ -75,7 +83,6 @@ lemlib::Chassis chassis(drivetrain,			// drivetrain settings
 void initialize()
 {
 	climbHolder.set_value(true);
-	chassis.calibrate(true);
 	conveyorLift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 	pros::lcd::initialize(); // initialize brain screen
 	// print position to brain screen
@@ -96,6 +103,7 @@ void disabled() {}
 void competition_initialize() {}
 
 void auton_init() {
+	chassis.calibrate(true);
 	conveyorLift.move_relative(90*900.0/360.0, 200);
 	frontintakeLift.set_value(true);
 }
@@ -183,6 +191,7 @@ void autonomous() {
 
 void opcontrol()
 {
+	chassis.calibrate(false);
 	frontintakeLift.set_value(false);
 	clamp.set_value(false);
 	conveyorLift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
@@ -232,28 +241,56 @@ void opcontrol()
 			conveyorLift.move_velocity(0);
 		}
 
-		/*
-		when click Y, the macro starts
-		while the macro is running:
-			intake intakes
-			if detect ring that is NOT our team color then:
-				stop the macro
-			(no else)
-			if click A:
-				cancel, stop the macro
-		*/
+		// if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_Y)) {
+		// 	// start the auto intaker
+		// 	autoIntakeStatus = 1;
+		// }
+		// else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_A)) {
+		// 	autoIntakeStatus = 0;
+		// }
 
-		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_Y)) {
-			// start the auto intaker
-			autoIntakeStatus = 1;
+		bool intakeBtnTemp = (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2) || controller.get_digital(pros::E_CONTROLLER_DIGITAL_B));
+		if (intakeBtnTemp != intakeBtnPressed) {
+			intakeBtnPressed = intakeBtnTemp;
+			if (intakeBtnPressed) {
+				autoIntakeStatus = 1;
+			}
+			else {
+				autoIntakeStatus = 0;
+			}
 		}
-		else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_A)) {
-			autoIntakeStatus = 0;
+
+		if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2) != intakeBackBtnPressed) {
+			intakeBackBtnPressed = controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2);
+			if (intakeBackBtnPressed) {
+				autoIntakeStatus = -1;
+			}
+			else {
+				autoIntakeStatus = 0;
+			}
+		}
+
+		// DONT USE THE LIGHT! cuz it throws off the color detection
+		// if (autoIntakeStatus == 0) {
+		// 	opticalSensor.set_led_pwm(0);
+		// }
+		// else {
+		// 	opticalSensor.set_led_pwm(50);
+		// }
+
+		if (autoIntakeStatus != 1) {
+			controller.print(0, 0, "not 1");
 		}
 
 		if (autoIntakeStatus == 1) {
 			// automatic intake
-			frontIntakeConveyor.move_velocity(-300);
+			controller.print(0, 0, "1!!!!");
+			if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_B)) {
+				frontIntakeConveyor.move_velocity(-125);
+			}
+			else {
+				frontIntakeConveyor.move_velocity(-600);
+			}
 
 			double opticalH = opticalSensor.get_hue(); // detect color the optical sensor is seeing
 
@@ -261,6 +298,9 @@ void opcontrol()
 			if (opticalH > 345 || opticalH < 15) {
 				// red detected
 				// controller.print(0, 0, "red     ");
+				if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_B)) {
+					autoIntakeStatus = 4;
+				}
 			}
 			else if (opticalH > 110 && opticalH < 210) {
 				// blue detected
@@ -269,33 +309,55 @@ void opcontrol()
 				autoIntakeStatus = 2;
 			}
 			else {
-				controller.print(0, 0, "no color");
+				// controller.print(0, 0, "no color");
 			}
 		}
 		else if (autoIntakeStatus == 0) {
-			// manual intake control
-			if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
-			{
-				frontIntakeConveyor.move_velocity(-600);
-			}
-			else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2))
-			{
-				frontIntakeConveyor.move_velocity(600);
-			}
-			else
-			{
-				frontIntakeConveyor.move_velocity(0);
-			}
+			frontIntakeConveyor.move_velocity(0);
+			// // manual intake control
+			// if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
+			// {
+			// 	frontIntakeConveyor.move_velocity(-600);
+			// }
+			// else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2))
+			// {
+			// 	frontIntakeConveyor.move_velocity(600);
+			// }
+			// else
+			// {
+			// 	frontIntakeConveyor.move_velocity(0);
+			// }
+		}
+		else if (autoIntakeStatus == -1) {
+			frontIntakeConveyor.move_velocity(600);
 		}
 		else if (autoIntakeStatus == 2) {
-			if (pros::millis() - autoIntakeDetectTime > autoIntakeFlickDelay) {
-				frontIntakeConveyor.move_velocity(300);
+			int delayMultiplier = controller.get_digital(pros::E_CONTROLLER_DIGITAL_B) ? 7 : 1;
+			if (pros::millis() - autoIntakeDetectTime > autoIntakeFlickBackDelay * delayMultiplier) {
+				frontIntakeConveyor.move_velocity(600);
 				autoIntakeStatus = 3;
 				autoIntakeBackStartTime = pros::millis();
 			}
 		}
 		else if (autoIntakeStatus == 3) {
-			if (pros::millis() - autoIntakeBackStartTime > autoIntakeBackMaxTime) {
+			if (pros::millis() - autoIntakeBackStartTime > autoIntakeFlickBackMaxTime) {
+				autoIntakeStatus = 1;
+			}
+		}
+		else if (autoIntakeStatus == 4) {
+			frontIntakeConveyor.move_velocity(50);
+			autoIntakeBackStartTime = pros::millis();
+			autoIntakeStatus = 5;
+		}
+		else if (autoIntakeStatus == 5) {
+			if (pros::millis() - autoIntakeBackStartTime > autoIntakeWallStakeDelay) {
+				autoIntakeBackStartTime = pros::millis();
+				autoIntakeStatus = 6;
+			}
+		}
+		else if (autoIntakeStatus == 6) {
+			frontIntakeConveyor.move_velocity(200);
+			if (pros::millis() - autoIntakeBackStartTime > autoIntakeWallStakeMaxTime) {
 				autoIntakeStatus = 1;
 			}
 		}
