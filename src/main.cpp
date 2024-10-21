@@ -148,7 +148,7 @@ void auton_positive_red() {
 	chassis.turnToPoint(0, -48, 1000*timeoutMultiplier, {.forwards=false, .direction=dir_ccw});
 	// chassis.moveToPoint(-24.4652, -62.125, 2000*timeoutMultiplier, {.forwards=false});
 	// chassis.moveToPoint(-8.876760389, -53.125, 2000*timeoutMultiplier, {.forwards=false}, false);
-	chassis.moveToPoint(-9.09326674, -53.25, 2000*timeoutMultiplier, {.forwards=false}, false);
+	chassis.moveToPoint(-9.09326674 + 0.8660254038, -53.25 + 0.5, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=80}, false);
 	clamp.set_value(true);
 	pros::delay(500*timeoutMultiplier);
 	frontIntakeConveyor.move_velocity(-600);
@@ -159,17 +159,19 @@ void auton_positive_red() {
 	pros::delay(500*timeoutMultiplier);
 	chassis.turnToHeading(180, 2000*timeoutMultiplier, {.direction=dir_ccw, .maxSpeed=90}, false); // face the second stake (which is at -24, -24)
 	chassis.setPose(-24, -48, 180);
-	chassis.moveToPoint(-24, -33.5 /*changed from 34.5 to 33.5, need to test new value*/, 2000*timeoutMultiplier, {.forwards=false}, false);
+	chassis.moveToPoint(-24, -33, 2000*timeoutMultiplier, {.forwards=false}, false);
 	clamp.set_value(true);
-	return;
 	pros::delay(500*timeoutMultiplier);
-	chassis.turnToHeading(35, 1000*timeoutMultiplier, {.direction=dir_cw}, false);
+	chassis.turnToHeading(-35, 1000*timeoutMultiplier, {.direction=dir_cw}, false);
+	frontintakeLift.set_value(false);
 	frontIntakeConveyor.move_velocity(-600);
-	chassis.moveToPoint(-48, 0, 3000*timeoutMultiplier, {.forwards=true});
-	pros::delay(2000*timeoutMultiplier);
-	chassis.turnToHeading(-90, 1000*timeoutMultiplier, {.direction=dir_ccw}, false);
+	chassis.moveToPose(-41.432758386, -9.440409821, -35, 3000*timeoutMultiplier, {.forwards=true}, false);
+	frontintakeLift.set_value(true);
+	pros::delay(1500*timeoutMultiplier);
+	chassis.turnToHeading(90, 1000*timeoutMultiplier, {.direction=dir_cw});
+	// chassis.turnToHeading(-90, 1000*timeoutMultiplier, {.direction=dir_ccw}, false);
 	frontIntakeConveyor.move_velocity(0);
-	chassis.moveToPose(-33.5, 0, -90, 2000*timeoutMultiplier, {.forwards=false}); // contact ladder
+	chassis.moveToPose(-23.574887362, -9.440409821, 90, 5000*timeoutMultiplier, {.forwards=true}); // contact ladder
 }
 
 void autonomous() {
