@@ -5,6 +5,7 @@ pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::ADIDigitalOut clamp{'A'};
 pros::ADIDigitalOut frontintakeLift{'B'};
 pros::ADIDigitalOut climbHolder{'D'};
+pros::ADIDigitalOut doinker{'E'}; // corner ring scooper
 pros::Motor frontIntakeConveyor(11);
 pros::Motor conveyorLift(12);
 // pros::Distance distanceSensor(10);
@@ -143,35 +144,77 @@ void auton_positive_red() {
 	int timeoutMultiplier = 1; //testing
 	chassis.setPose(-55, -62.125, 270);
 	chassis.moveToPose(-24.465217657, -62.125, 270, 2000*timeoutMultiplier, {.forwards=false, .minSpeed=100});
-	// face the stake in the middle
-	// chassis.turnToHeading(240, 1000*timeoutMultiplier, {.direction=dir_ccw});
-	chassis.turnToPoint(0, -48, 1000*timeoutMultiplier, {.forwards=false, .direction=dir_ccw});
-	// chassis.moveToPoint(-24.4652, -62.125, 2000*timeoutMultiplier, {.forwards=false});
-	// chassis.moveToPoint(-8.876760389, -53.125, 2000*timeoutMultiplier, {.forwards=false}, false);
-	chassis.moveToPoint(-9.09326674 + 0.8660254038, -53.25 + 0.5, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=80}, false);
+	chassis.waitUntilDone();
+
+	chassis.turnToPoint(0, -48, 1000*timeoutMultiplier, {.forwards=false, .direction=dir_ccw}); // face the stake in the middle
+
+	chassis.moveToPoint(-9.09326674 + 0.8660254038, -53.25 + 0.5, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
+	chassis.waitUntil(18.75 - 0);
 	clamp.set_value(true);
+	chassis.moveToPoint(-9.09326674 + 0.8660254038, -53.25 + 0.5, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=20});
+
+	frontIntakeConveyor.move_velocity(-600); // start intake before getting to ring
 	pros::delay(500*timeoutMultiplier);
-	frontIntakeConveyor.move_velocity(-600);
-	chassis.turnToHeading(289.4, 2000*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=70}); // face the ring that is at (-24, -48)
-	chassis.moveToPose(-21.5, -49, 289.4, 2000*timeoutMultiplier, {.forwards=true, .maxSpeed=90}, false);
-	pros::delay(2000*timeoutMultiplier);
-	clamp.set_value(false);
-	pros::delay(500*timeoutMultiplier);
+	chassis.turnToHeading(289.4, 2000*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=35}); // face the ring that is at (-24, -48)
+
+	chassis.moveToPose(-21.5, -49, 289.4, 2000*timeoutMultiplier, {.forwards=true, .maxSpeed=90}); // move to rings
+	chassis.waitUntil(13.7923392703 - 3.5); // do below line partway through finishing last move
+	pros::delay(200*timeoutMultiplier);
+	frontintakeLift.set_value(false); // lift the intake so it doesn't collect the blue ring, also prevents jamming
+
+	pros::delay(2000*timeoutMultiplier); // wait while intaking to let the ring go onto stake
+	clamp.set_value(false); // let go of the stake
+	chassis.moveToPose(-21.5, -49, 289.4, 2000*timeoutMultiplier, {.forwards=true, .maxSpeed=20}); // move to rings
+
+
+	pros::delay(500*timeoutMultiplier); // wait for a little
 	chassis.turnToHeading(180, 2000*timeoutMultiplier, {.direction=dir_ccw, .maxSpeed=90}, false); // face the second stake (which is at -24, -24)
-	chassis.setPose(-24, -48, 180);
-	chassis.moveToPoint(-24, -33, 2000*timeoutMultiplier, {.forwards=false}, false);
+
+	// don't touch anything above this line in the route as it works
+
+	chassis.setPose(-24, -49, 180);
+
+	chassis.moveToPoint(-24, -34, 2000*timeoutMultiplier, {.forwards=false}); // move to second stake ^
+	chassis.waitUntil(16.1941347407 - 1);
 	clamp.set_value(true);
+	pros::delay(1000);
+	chassis.moveToPoint(-24, -24, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=20}); // move to second stake ^
+
 	pros::delay(500*timeoutMultiplier);
-	chassis.turnToHeading(-35, 1000*timeoutMultiplier, {.direction=dir_cw}, false);
-	frontintakeLift.set_value(false);
+
+	// chassis.turnToPoint(-48, 0, 1000*timeoutMultiplier, {.direction=dir_cw}, false); // face last rings
+
+	chassis.setPose(-24, -24, 180); // update pose due to turning problems that occur otherwise
+
+	// chassis.turnToPoint(-48, 0, 1500*timeoutMultiplier, {.direction=dir_cw}, false); // face last rings
+	chassis.turnToHeading(-45, 1000*timeoutMultiplier, {.direction=dir_cw}, false); // face last rings
 	frontIntakeConveyor.move_velocity(-600);
-	chassis.moveToPose(-41.432758386, -9.440409821, -35, 3000*timeoutMultiplier, {.forwards=true}, false);
-	frontintakeLift.set_value(true);
-	pros::delay(1500*timeoutMultiplier);
+	chassis.moveToPoint(-39.5147186258, -8.48528137424, 3000*timeoutMultiplier, {.forwards=true, .maxSpeed=100}, false); // move towards rings that are at (-48, 0)
+
+	frontintakeLift.set_value(true); // start intaking
+	pros::delay(400*timeoutMultiplier);
+
+	// back up to prevent jam and to prevent bottom (opp) ring from intaking
+	chassis.moveToPoint(-36.686291501, -11.313708499, 3000*timeoutMultiplier, {.forwards=false, .maxSpeed=100}, false); // move towards rings that are at (-48, 0)
+
+	pros::delay(1200*timeoutMultiplier); // wait for it to finish intaking
+	frontintakeLift.set_value(false); // lift intake
+	pros::delay(1200*timeoutMultiplier);
+
 	chassis.turnToHeading(90, 1000*timeoutMultiplier, {.direction=dir_cw});
 	// chassis.turnToHeading(-90, 1000*timeoutMultiplier, {.direction=dir_ccw}, false);
 	frontIntakeConveyor.move_velocity(0);
-	chassis.moveToPose(-23.574887362, -9.440409821, 90, 5000*timeoutMultiplier, {.forwards=true}); // contact ladder
+	chassis.moveToPose(-12, -12, 90, 5000*timeoutMultiplier, {.forwards=true, .earlyExitRange=7.5}); // contact ladder
+
+
+
+	//home
+
+	pros::delay(6000);
+
+	clamp.set_value(false);
+	frontintakeLift.set_value(false);
+	chassis.moveToPose(-55, -62.125, 270, 10000*timeoutMultiplier, {.forwards=true});
 }
 
 void autonomous() {
@@ -223,11 +266,13 @@ void opcontrol()
 			{
 				frontIntakeLiftStatus = 1;
 				frontintakeLift.set_value(true);
+				doinker.set_value(false);
 			}
 			else if (frontIntakeLiftStatus == 1)
 			{
 				frontIntakeLiftStatus = 0;
 				frontintakeLift.set_value(false);
+				doinker.set_value(true);
 			};
 		}
 
