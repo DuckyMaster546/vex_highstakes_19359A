@@ -151,15 +151,12 @@ void auton_positive_red() {
 	chassis.turnToPoint(0, -48, 300*timeoutMultiplier, {.forwards=false, .direction=dir_ccw}); // face the stake in the middle
 
 	// move to first stake
-	// chassis.moveToPoint(-9.09326674 + 0.8660254038, -53.25 + 0.5, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
 	chassis.moveToPose(-9.09326674 + 0.8660254038, 		-53.25 + 0.5, 		60+180, 1100*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
 	chassis.moveToPose(-9.09326674 + 0.8660254038*3.5, 	-53.25 + 0.5*3.5, 	60+180, 600*timeoutMultiplier, {.forwards=false, .maxSpeed=20});
 	chassis.waitUntil(18.75 - 0);
 
 	clamp.set_value(true);
 	frontIntakeConveyor.move_velocity(-600); // start intake before getting to ring
-
-	// pros::delay(250*timeoutMultiplier); TEST IF RM THIS WORKS
 
 	chassis.turnToHeading(289.4, 800*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=35}); // face the ring that is at (-24, -48)
 
@@ -188,13 +185,10 @@ void auton_positive_red() {
 
 	pros::delay(250*timeoutMultiplier);
 
-	// chassis.turnToPoint(-48, 0, 1000*timeoutMultiplier, {.direction=dir_cw}, false); // face last rings
-
-	//warning the set pose is not at its actual position but we are "tricking" it due to a motion problem
+	// the set pose is not at its actual position but we are "tricking" it due to a motion problem
 
 	chassis.setPose(-24, -20, 180); // update pose due to turning problems that occur otherwise
 
-	// chassis.turnToPoint(-48, 0, 1500*timeoutMultiplier, {.direction=dir_cw}, false); // face last rings
 	chassis.turnToHeading(-38.198685176, 1000*timeoutMultiplier, {.direction=dir_cw}, false); // face last rings
 
 	frontIntakeConveyor.move_velocity(-600); // start intaking
@@ -207,16 +201,6 @@ void auton_positive_red() {
 
 	pros::delay(400*timeoutMultiplier);
 
-	// back up to prevent jam and to prevent bottom (opp) ring from intaking
-	// SKDJAJSDJASKD chassis.moveToPoint(-36.686291501, -11.313708499, 600*timeoutMultiplier, {.forwards=false, .maxSpeed=100}, false);
-
-	// sKJASKDJSAD pros::delay(1200*timeoutMultiplier); // wait for it to finish intaking
-	// askdjkfdsgjfrk frontintakeLift.set_value(false); // lift intake
-	// pros::delay(300*timeoutMultiplier); NEED TO TEST IF REMOVING THIS WORKS
-
-	// chassis.turnToHeading(90, 1000*timeoutMultiplier, {.direction=dir_cw});
-	// chassis.turnToHeading(-90, 1000*timeoutMultiplier, {.direction=dir_ccw}, false);
-	// frontIntakeConveyor.move_velocity(0);
 	chassis.moveToPose(-12, 0, 90, 5000*timeoutMultiplier, {.forwards=true, .minSpeed=127, .earlyExitRange=7.5}); // contact ladder
 
 
@@ -236,18 +220,6 @@ void autonomous() {
 	auton_init();
 
 	auton_positive_red();
-
-	// chassis.setPose(0, 0, 0);
-	// chassis.moveToPose(0, -24, 0, 10000, {.forwards = false}, false);
-	// clamp.set_value(true);
-	// pros::delay(1000);
-	// chassis.moveToPose(0, 24, 0, 10000, {.forwards = true}, false);
-	// frontIntakeConveyor.move_velocity(-600);
-	// chassis.moveToPose(0, 36, 0, 10000, {.forwards = true}, false);
-	// pros::delay(1000);
-	// chassis.moveToPose(0, 0, 0, 10000, {.forwards = true}, false);
-	// pros::delay(1000);
-	// frontIntakeConveyor.move_velocity(0);
 }
 
 void opcontrol()
