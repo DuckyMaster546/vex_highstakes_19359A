@@ -19,6 +19,8 @@ int autoIntakeStatus = 0;
 int autoIntakeBackStartTime;
 int autoIntakeDetectTime;
 
+bool doinkerStatus = false;
+
 const int autoIntakeFlickBackMaxTime = 250; // in driver ctrl for auto intake macro when detected ring of opposite color, how long to jerk backwards for (ms)
 const int autoIntakeFlickBackDelay = 35; // how long after detect opp ring to start flick
 
@@ -141,17 +143,20 @@ auto dir_ccw = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
 auto dir_cw = lemlib::AngularDirection::CW_CLOCKWISE;
 
 void auton_positive_red() {
-	int timeoutMultiplier = 1; //testing
+	int timeoutMultiplier = 1;
 	chassis.setPose(-55, -62.125, 270);
-	chassis.moveToPose(-24.465217657, -62.125, 270, 2000*timeoutMultiplier, {.forwards=false, .minSpeed=100});
+	chassis.moveToPose(-24.465217657, -62.125, 270, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=80, .minSpeed=60});
 	chassis.waitUntilDone();
 
 	chassis.turnToPoint(0, -48, 1000*timeoutMultiplier, {.forwards=false, .direction=dir_ccw}); // face the stake in the middle
 
-	chassis.moveToPoint(-9.09326674 + 0.8660254038, -53.25 + 0.5, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
+	// move to first stake
+	// chassis.moveToPoint(-9.09326674 + 0.8660254038, -53.25 + 0.5, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
+	chassis.moveToPose(-9.09326674 + 0.8660254038, 		-53.25 + 0.5, 		60+180, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
+	chassis.moveToPose(-9.09326674 + 0.8660254038*3, 	-53.25 + 0.5*3, 	60+180, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=20});
 	chassis.waitUntil(18.75 - 0);
 	clamp.set_value(true);
-	chassis.moveToPoint(-9.09326674 + 0.8660254038, -53.25 + 0.5, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=20});
+	// chassis.moveToPoint(-9.09326674 + 0.8660254038, -53.25 + 0.5, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=20});
 
 	frontIntakeConveyor.move_velocity(-600); // start intake before getting to ring
 	pros::delay(500*timeoutMultiplier);
@@ -174,28 +179,32 @@ void auton_positive_red() {
 
 	chassis.setPose(-24, -49, 180);
 
-	chassis.moveToPoint(-24, -34, 2000*timeoutMultiplier, {.forwards=false}); // move to second stake ^
+	chassis.moveToPose(-24, -32, 180, 2000*timeoutMultiplier, {.forwards=false}); // move to second stake ^
+	chassis.moveToPose(-24, -29, 180, 1000*timeoutMultiplier, {.forwards=false, .maxSpeed=20}); // move to second stake ^
 	chassis.waitUntil(16.1941347407 - 1);
 	clamp.set_value(true);
-	pros::delay(1000);
-	chassis.moveToPoint(-24, -24, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=20}); // move to second stake ^
+	// chassis.moveToPoint(-24, -24, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=80}); // move past second stake
 
 	pros::delay(500*timeoutMultiplier);
 
 	// chassis.turnToPoint(-48, 0, 1000*timeoutMultiplier, {.direction=dir_cw}, false); // face last rings
 
-	chassis.setPose(-24, -24, 180); // update pose due to turning problems that occur otherwise
+	//warning the set pose is not at its actual position but we are "tricking" it due to a motion problem
+
+	chassis.setPose(-24, -20, 180); // update pose due to turning problems that occur otherwise
 
 	// chassis.turnToPoint(-48, 0, 1500*timeoutMultiplier, {.direction=dir_cw}, false); // face last rings
-	chassis.turnToHeading(-45, 1000*timeoutMultiplier, {.direction=dir_cw}, false); // face last rings
-	frontIntakeConveyor.move_velocity(-600);
-	chassis.moveToPoint(-39.5147186258, -8.48528137424, 3000*timeoutMultiplier, {.forwards=true, .maxSpeed=100}, false); // move towards rings that are at (-48, 0)
+	chassis.turnToHeading(-38.198685176, 1000*timeoutMultiplier, {.direction=dir_cw}, false); // face last rings
+	frontIntakeConveyor.move_velocity(-600); // start intaking
+	chassis.moveToPoint(chassis.getPose().x - 24.0 * 2/3, chassis.getPose().y + 30.5 * 2/3, 3000*timeoutMultiplier, {.forwards=true, .maxSpeed=100}, false); // move towards rings that are at (-48, 0)
 
-	frontintakeLift.set_value(true); // start intaking
+	chassis.turnToHeading(chassis.getPose().theta - 5, 800*timeoutMultiplier, {.direction=dir_ccw});
+
+	frontintakeLift.set_value(true); // put down intake
 	pros::delay(400*timeoutMultiplier);
 
 	// back up to prevent jam and to prevent bottom (opp) ring from intaking
-	chassis.moveToPoint(-36.686291501, -11.313708499, 3000*timeoutMultiplier, {.forwards=false, .maxSpeed=100}, false); // move towards rings that are at (-48, 0)
+	chassis.moveToPoint(-36.686291501, -11.313708499, 3000*timeoutMultiplier, {.forwards=false, .maxSpeed=100}, false);
 
 	pros::delay(1200*timeoutMultiplier); // wait for it to finish intaking
 	frontintakeLift.set_value(false); // lift intake
@@ -206,15 +215,15 @@ void auton_positive_red() {
 	frontIntakeConveyor.move_velocity(0);
 	chassis.moveToPose(-12, -12, 90, 5000*timeoutMultiplier, {.forwards=true, .earlyExitRange=7.5}); // contact ladder
 
-
-
 	//home
 
 	pros::delay(6000);
 
 	clamp.set_value(false);
 	frontintakeLift.set_value(false);
-	chassis.moveToPose(-55, -62.125, 270, 10000*timeoutMultiplier, {.forwards=true});
+	chassis.turnToPoint(-55, -62.125, 1000*timeoutMultiplier);
+	chassis.moveToPoint(-55, -62.125, 10000*timeoutMultiplier, {.forwards=true, .maxSpeed=30});
+	chassis.turnToHeading(270, 1000*timeoutMultiplier);
 }
 
 void autonomous() {
@@ -266,13 +275,11 @@ void opcontrol()
 			{
 				frontIntakeLiftStatus = 1;
 				frontintakeLift.set_value(true);
-				doinker.set_value(false);
 			}
 			else if (frontIntakeLiftStatus == 1)
 			{
 				frontIntakeLiftStatus = 0;
 				frontintakeLift.set_value(false);
-				doinker.set_value(true);
 			};
 		}
 
@@ -288,14 +295,6 @@ void opcontrol()
 		{
 			conveyorLift.move_velocity(0);
 		}
-
-		// if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_Y)) {
-		// 	// start the auto intaker
-		// 	autoIntakeStatus = 1;
-		// }
-		// else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_A)) {
-		// 	autoIntakeStatus = 0;
-		// }
 
 		bool intakeBtnTemp = (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2) || controller.get_digital(pros::E_CONTROLLER_DIGITAL_B));
 		if (intakeBtnTemp != intakeBtnPressed) {
@@ -409,6 +408,11 @@ void opcontrol()
 				autoIntakeStatus = 1;
 			}
 		}
+
+		if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
+			doinkerStatus = !doinkerStatus;
+		}
+		doinker.set_value(doinkerStatus);
 
 		// get left y and right y positions
 		int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
