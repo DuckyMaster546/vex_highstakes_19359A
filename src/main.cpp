@@ -153,30 +153,30 @@ void auton_positive_red() {
 	// move to first stake
 	// chassis.moveToPoint(-9.09326674 + 0.8660254038, -53.25 + 0.5, 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
 	chassis.moveToPose(-9.09326674 + 0.8660254038, 		-53.25 + 0.5, 		60+180, 1100*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
-	chassis.moveToPose(-9.09326674 + 0.8660254038*3, 	-53.25 + 0.5*3, 	60+180, 600*timeoutMultiplier, {.forwards=false, .maxSpeed=20});
+	chassis.moveToPose(-9.09326674 + 0.8660254038*3.5, 	-53.25 + 0.5*3.5, 	60+180, 600*timeoutMultiplier, {.forwards=false, .maxSpeed=20});
 	chassis.waitUntil(18.75 - 0);
 
 	clamp.set_value(true);
 	frontIntakeConveyor.move_velocity(-600); // start intake before getting to ring
 
-	pros::delay(500*timeoutMultiplier);
+	// pros::delay(250*timeoutMultiplier); TEST IF RM THIS WORKS
 
 	chassis.turnToHeading(289.4, 800*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=35}); // face the ring that is at (-24, -48)
 
 	chassis.moveToPose(-21.5, -49, 289.4, 1100*timeoutMultiplier, {.forwards=true, .maxSpeed=90}); // move to rings
 	chassis.waitUntil(13.7923392703 - 3.5); // do below line partway through finishing last move
 
-	pros::delay(200*timeoutMultiplier);
+	pros::delay(400*timeoutMultiplier);
 	frontintakeLift.set_value(false); // lift the intake so it doesn't collect the blue ring, also prevents jamming
 
-	pros::delay(800*timeoutMultiplier); // time taken to intake; wait while intaking to let the ring go onto stake
+	pros::delay(1200*timeoutMultiplier); // time taken to intake; wait while intaking to let the ring go onto stake
 	clamp.set_value(false); // let go of the stake
 
 	chassis.moveToPose(-21.5, -49, 289.4, 200*timeoutMultiplier, {.forwards=true, .maxSpeed=20}); // move to rings TEST AND CHANGE DELAY TIME BECAUSE IT'S ALREADY THERE ...
 
 
 	pros::delay(500*timeoutMultiplier); // wait for a little
-	chassis.turnToHeading(180, 700*timeoutMultiplier, {.direction=dir_ccw, .maxSpeed=90}, false); // face the second stake (which is at -24, -24)
+	chassis.turnToHeading(180, 900*timeoutMultiplier, {.direction=dir_ccw, .maxSpeed=90}, false); // face the second stake (which is at -24, -24)
 
 	chassis.setPose(-24, -49, 180);
 
@@ -208,27 +208,28 @@ void auton_positive_red() {
 	pros::delay(400*timeoutMultiplier);
 
 	// back up to prevent jam and to prevent bottom (opp) ring from intaking
-	chassis.moveToPoint(-36.686291501, -11.313708499, 600*timeoutMultiplier, {.forwards=false, .maxSpeed=100}, false);
+	// SKDJAJSDJASKD chassis.moveToPoint(-36.686291501, -11.313708499, 600*timeoutMultiplier, {.forwards=false, .maxSpeed=100}, false);
 
-	pros::delay(1200*timeoutMultiplier); // wait for it to finish intaking
-	frontintakeLift.set_value(false); // lift intake
-	pros::delay(300*timeoutMultiplier);
+	// sKJASKDJSAD pros::delay(1200*timeoutMultiplier); // wait for it to finish intaking
+	// askdjkfdsgjfrk frontintakeLift.set_value(false); // lift intake
+	// pros::delay(300*timeoutMultiplier); NEED TO TEST IF REMOVING THIS WORKS
 
-	chassis.turnToHeading(90, 1000*timeoutMultiplier, {.direction=dir_cw});
+	// chassis.turnToHeading(90, 1000*timeoutMultiplier, {.direction=dir_cw});
 	// chassis.turnToHeading(-90, 1000*timeoutMultiplier, {.direction=dir_ccw}, false);
-	frontIntakeConveyor.move_velocity(0);
-	chassis.moveToPose(-12, -12, 90, 5000*timeoutMultiplier, {.forwards=true, .earlyExitRange=7.5}); // contact ladder
+	// frontIntakeConveyor.move_velocity(0);
+	chassis.moveToPose(-12, 0, 90, 5000*timeoutMultiplier, {.forwards=true, .minSpeed=127, .earlyExitRange=7.5}); // contact ladder
 
 
-	//home
 
-	pros::delay(6000);
+	// //home
 
-	clamp.set_value(false);
-	frontintakeLift.set_value(false);
-	chassis.turnToPoint(-55, -62.125, 1000*timeoutMultiplier);
-	chassis.moveToPoint(-55, -62.125, 10000*timeoutMultiplier, {.forwards=true, .maxSpeed=30});
-	chassis.turnToHeading(270, 1000*timeoutMultiplier);
+	// pros::delay(6000);
+
+	// clamp.set_value(false);
+	// frontintakeLift.set_value(false);
+	// chassis.turnToPoint(-55, -62.125, 1000*timeoutMultiplier);
+	// chassis.moveToPoint(-55, -62.125, 10000*timeoutMultiplier, {.forwards=true, .maxSpeed=30});
+	// chassis.turnToHeading(270, 1000*timeoutMultiplier);
 }
 
 void autonomous() {
