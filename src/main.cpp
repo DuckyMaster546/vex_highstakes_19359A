@@ -8,8 +8,7 @@ pros::ADIDigitalOut climbHolder{'D'};
 pros::ADIDigitalOut doinker{'E'}; // corner ring scooper
 pros::Motor frontIntakeConveyor(11);
 pros::Motor conveyorLift(12);
-// pros::Distance distanceSensor(10);
-pros::Optical opticalSensor(10);
+pros::Distance distanceSensor(10);
 pros::Imu inertialSensor(1);
 int clampStatus = 0;
 int frontIntakeLiftStatus = 0;
@@ -25,7 +24,7 @@ const int autoIntakeFlickBackMaxTime = 250; // in driver ctrl for auto intake ma
 const int autoIntakeFlickBackDelay = 35; // how long after detect opp ring to start flick
 
 const int autoIntakeWallStakeMaxTime = 2000;
-const int autoIntakeWallStakeDelay = 0;
+const int autoIntakeWallStakeDelay = 180;
 
 bool intakeBtnPressed = false;
 bool intakeBackBtnPressed = false;
@@ -107,7 +106,7 @@ void competition_initialize() {}
 
 void auton_init() {
 	chassis.calibrate(true);
-	conveyorLift.move_relative(90*900.0/360.0, 200);
+	conveyorLift.move_relative(180*900.0/360.0, 200);
 	frontintakeLift.set_value(true);
 }
 
@@ -216,10 +215,85 @@ void auton_positive_red() {
 	// chassis.turnToHeading(270, 1000*timeoutMultiplier);
 }
 
+void auton_negative_red() {
+	int timeoutMultiplier = 1;
+	chassis.setPose(-55, 42, -90);
+
+	chassis.turnToHeading(-60, 1000*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=70}); // face first stake
+
+	chassis.moveToPose(-35.2141, 								30.5766, 								-60, 3000*timeoutMultiplier, {.forwards=false, .maxSpeed=60}); // move towards stake
+	chassis.moveToPose(-35.2141 + 5.5 * cos(30 * M_PI / 180), 	30.5766 - 5.5 * sin(30 * M_PI / 180), 	-60, 1000*timeoutMultiplier, {.forwards=false, .maxSpeed=20}, false); // move small distance slower
+
+	// chassis.turnToHeading(chassis.getPose().theta + 10, 1000*timeoutMultiplier, {.maxSpeed=30}, false);
+
+	clamp.set_value(true); // clamp first stake
+
+	// chassis.turnToHeading(chassis.getPose().theta - 10, 1000*timeoutMultiplier, {.maxSpeed=30}, false);
+
+	frontIntakeConveyor.move_velocity(-600); // start intake
+
+	pros::delay(800);
+
+	chassis.moveToPose(-24 - 2, 24 + 1.1547, -60, 1000*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
+
+	chassis.turnToHeading(0, 900*timeoutMultiplier, {.direction=dir_cw}, false); // turn towards first ring stack
+
+	chassis.setPose(-24, 24, 0);
+
+	frontintakeLift.set_value(true);
+	chassis.moveToPose(-24, 48-8, 0, 3000*timeoutMultiplier, {.minSpeed=100}, false); // move towards first ring stack
+
+	pros::delay(500*timeoutMultiplier); // delay for getting bottom ring latched on
+	frontintakeLift.set_value(false); // lift intake so it doesn't get the other ring
+	chassis.moveToPose(-24, 48, 0, 3000*timeoutMultiplier, {.minSpeed=100}, false); // move towards first ring stack
+	pros::delay(900*timeoutMultiplier); // wait for intake to be done
+
+	// frontIntakeConveyor.move_velocity(0); // stop intake
+
+	chassis.turnToHeading(100, 1000*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=90}, false);
+
+	frontintakeLift.set_value(true);
+
+	chassis.setPose(-24, 48, 100);
+
+	frontIntakeConveyor.move_velocity(-600); // start intake
+
+
+	float a1 = -8;
+	float d1 = 11;
+	float a2 = 15;
+	float d2 = 12;
+
+	// weou weou
+	chassis.moveToPose(-24 + cos(a1 * M_PI / 180) * d1, 48 - sin(a1 * M_PI / 180) * d1, a1 + 90, 1000 * timeoutMultiplier, {.maxSpeed=60});
+	pros::delay(600);
+	chassis.moveToPose(-24, 48, 90 + a1, 1000 * timeoutMultiplier, {.forwards=false, .maxSpeed=80});
+
+	// vrrp
+	chassis.turnToHeading(90 + a2, 1000*timeoutMultiplier, {.direction=dir_cw});
+
+	// weou weou
+	chassis.moveToPose(-24 + cos(a2 * M_PI / 180) * d2, 48 - sin(a2 * M_PI / 180) * d2, 90 + a2, 1000 * timeoutMultiplier, {.maxSpeed=60});
+	pros::delay(600);
+	chassis.moveToPose(-24, 48, 90 + a2, 1000 * timeoutMultiplier, {.forwards=false, .maxSpeed=80});
+
+	chassis.turnToHeading(135, 1000*timeoutMultiplier, {.direction=dir_cw});
+
+
+	chassis.moveToPose(0, 0, 135, 5000*timeoutMultiplier, {.minSpeed=127}, false);
+
+	pros::delay(1000);
+
+	frontIntakeConveyor.move_velocity(0);
+
+	return;
+}
+
 void autonomous() {
 	auton_init();
 
-	auton_positive_red();
+	// auton_positive_red();
+	auton_negative_red();
 }
 
 void opcontrol()
@@ -303,13 +377,13 @@ void opcontrol()
 		// 	opticalSensor.set_led_pwm(50);
 		// }
 
-		if (autoIntakeStatus != 1) {
-			controller.print(0, 0, "not 1");
-		}
+		// if (autoIntakeStatus != 1) {
+		// 	controller.print(0, 0, "not 1");
+		// }
 
 		if (autoIntakeStatus == 1) {
 			// automatic intake
-			controller.print(0, 0, "1!!!!");
+			// controller.print(0, 0, "1!!!!");
 			if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_B)) {
 				frontIntakeConveyor.move_velocity(-125);
 			}
@@ -317,24 +391,12 @@ void opcontrol()
 				frontIntakeConveyor.move_velocity(-600);
 			}
 
-			double opticalH = opticalSensor.get_hue(); // detect color the optical sensor is seeing
+			double distance = distanceSensor.get_distance(); // detect distance the distance sensor is seeing
 
-			// TESTING PURPOSES: on team red
-			if (opticalH > 345 || opticalH < 15) {
-				// red detected
-				// controller.print(0, 0, "red     ");
+			if (distance < 5) {
 				if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_B)) {
 					autoIntakeStatus = 4;
 				}
-			}
-			else if (opticalH > 110 && opticalH < 210) {
-				// blue detected
-				// controller.print(0, 0, "blue    ");
-				autoIntakeDetectTime = pros::millis();
-				autoIntakeStatus = 2;
-			}
-			else {
-				// controller.print(0, 0, "no color");
 			}
 		}
 		else if (autoIntakeStatus == 0) {
@@ -370,7 +432,7 @@ void opcontrol()
 			}
 		}
 		else if (autoIntakeStatus == 4) {
-			frontIntakeConveyor.move_velocity(50);
+			frontIntakeConveyor.move_velocity(-75);
 			autoIntakeBackStartTime = pros::millis();
 			autoIntakeStatus = 5;
 		}
