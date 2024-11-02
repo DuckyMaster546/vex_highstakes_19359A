@@ -106,7 +106,7 @@ void competition_initialize() {}
 
 void auton_init() {
 	chassis.calibrate(true);
-	conveyorLift.move_relative(180*900.0/360.0, 200);
+	conveyorLift.move_relative(90*900.0/360.0, 200);
 	frontintakeLift.set_value(true);
 }
 
@@ -287,11 +287,163 @@ void auton_negative_red() {
 	return;
 }
 
+
+void auton_positive_blue() {
+	int timeoutMultiplier = 1;
+	chassis.setPose(-(-55), -62.125, -(270));
+	chassis.moveToPose(-(-24.465217657), -62.125, -(270), 2000*timeoutMultiplier, {.forwards=false, .maxSpeed=80, .minSpeed=60});
+	chassis.waitUntilDone();
+
+	chassis.turnToPoint(-(0), -48, 300*timeoutMultiplier, {.forwards=false, .direction=(dir_cw)}); // face the stake in the middle
+
+	// move to first stake
+	chassis.moveToPose(-(-9.09326674 + 0.8660254038), 		-53.25 + 0.5, 		-(60+180), 1100*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
+	chassis.moveToPose(-(-9.09326674 + 0.8660254038*3.5), 	-53.25 + 0.5*3.5, 	-(60+180), 600*timeoutMultiplier, {.forwards=false, .maxSpeed=20});
+	chassis.waitUntil(18.75 - 0);
+
+	clamp.set_value(true);
+	frontIntakeConveyor.move_velocity(-600); // start intake before getting to ring
+
+	chassis.turnToHeading(-(289.4), 800*timeoutMultiplier, {.direction=(dir_ccw), .maxSpeed=35}); // face the ring that is at (-24, -48)
+
+	chassis.moveToPose(-(-21.5), -49, -(289.4), 1100*timeoutMultiplier, {.forwards=true, .maxSpeed=90}); // move to rings
+	chassis.waitUntil(13.7923392703 - 3.5); // do below line partway through finishing last move
+
+	pros::delay(400*timeoutMultiplier);
+	frontintakeLift.set_value(false); // lift the intake so it doesn't collect the blue ring, also prevents jamming
+
+	pros::delay(1000*timeoutMultiplier); // time taken to intake; wait while intaking to let the ring go onto stake
+	clamp.set_value(false); // let go of the stake
+
+	chassis.moveToPose(-(-21.5), -49, -(289.4), 200*timeoutMultiplier, {.forwards=true, .maxSpeed=20}); // move to rings TEST AND CHANGE DELAY TIME BECAUSE IT'S ALREADY THERE ...
+
+	chassis.moveToPose(22.5, -49, -(289.4), 200*timeoutMultiplier, {.forwards=true, .maxSpeed=20});
+
+
+	pros::delay(500*timeoutMultiplier); // wait for a little
+	chassis.turnToHeading(-(180), 900*timeoutMultiplier, {.direction=(dir_cw), .maxSpeed=90}, false); // face the second stake (which is at -24, -24)
+
+	chassis.setPose(-(-24), -49, -(180));
+
+	chassis.moveToPose(-(-24), -32, -(180), 900*timeoutMultiplier, {.forwards=false}); // move to second stake ^
+	chassis.moveToPose(-(-24), -28/*original -29*/, -(180), 500*timeoutMultiplier, {.forwards=false, .maxSpeed=20}); // move to second stake ^
+	chassis.waitUntil(16.1941347407 - 1);
+
+	clamp.set_value(true); // grab the stake
+
+	pros::delay(125*timeoutMultiplier);
+
+	// the set pose is not at its actual position but we are "tricking" it due to a motion problem
+
+	chassis.setPose(-(-24), -19/*original 20*/, -(180)); // update pose due to turning problems that occur otherwise
+
+	chassis.turnToHeading(-(-38.198685176), 850*timeoutMultiplier, {.direction=(dir_ccw)}, false); // face last rings
+
+	frontIntakeConveyor.move_velocity(-600); // start intaking
+
+	chassis.moveToPoint(chassis.getPose().x - (- 24.0 * 2/3), chassis.getPose().y + (30.5 * 2/3), 850*timeoutMultiplier, {.forwards=true, .maxSpeed=100}, false); // move towards rings that are at (-48, 0)
+
+	chassis.turnToHeading(chassis.getPose().theta - 5/*didn't change this from red*/, 350*timeoutMultiplier, {.direction=dir_ccw});
+
+	frontintakeLift.set_value(true); // put down intake
+
+	pros::delay(400*timeoutMultiplier);
+
+	chassis.moveToPose(-(-12), 0, -(90), 5000*timeoutMultiplier, {.forwards=true, .minSpeed=127, .earlyExitRange=7.5}); // contact ladder
+
+
+
+	// //home
+
+	// pros::delay(6000);
+
+	// clamp.set_value(false);
+	// frontintakeLift.set_value(false);
+	// chassis.turnToPoint(-55, -62.125, 1000*timeoutMultiplier);
+	// chassis.moveToPoint(-55, -62.125, 10000*timeoutMultiplier, {.forwards=true, .maxSpeed=30});
+	// chassis.turnToHeading(270, 1000*timeoutMultiplier);
+}
+
+void auton_negative_blue() {
+	int timeoutMultiplier = 1;
+	chassis.setPose(-(-55), 42, -(-90));
+
+	chassis.turnToHeading(-(-60), 750*timeoutMultiplier, {.direction=(dir_ccw), .maxSpeed=70}); // face first stake
+
+	chassis.moveToPose(-(-35.2141), 								30.5766, 								-(-60), 1500*timeoutMultiplier, {.forwards=false, .maxSpeed=60}); // move towards stake
+	chassis.moveToPose(-(-35.2141 + 5.5 * cos(30 * M_PI / 180)), 	30.5766 - 5.5 * sin(30 * M_PI / 180), 	-(-60), 600*timeoutMultiplier, {.forwards=false, .maxSpeed=20}, false); // move small distance slower
+
+	// chassis.turnToHeading(chassis.getPose().theta + 10, 1000*timeoutMultiplier, {.maxSpeed=30}, false);
+
+	clamp.set_value(true); // clamp first stake
+
+	// chassis.turnToHeading(chassis.getPose().theta - 10, 1000*timeoutMultiplier, {.maxSpeed=30}, false);
+
+	frontIntakeConveyor.move_velocity(-600); // start intake
+
+	pros::delay(800);
+
+	chassis.moveToPose(-(-24 - 2), 24 + 1.1547, -(-60), 750*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
+
+	chassis.turnToHeading(-(0), 700*timeoutMultiplier, {.direction=(dir_ccw)}, false); // turn towards first ring stack
+
+	chassis.setPose(-(-24), 24, -(0));
+
+	frontintakeLift.set_value(true);
+	chassis.moveToPose(-(-24), 48-8, -(0), 1500*timeoutMultiplier, {.minSpeed=100}, false); // move towards first ring stack
+
+	pros::delay(700*timeoutMultiplier); // delay for getting bottom ring latched on
+	frontintakeLift.set_value(false); // lift intake so it doesn't get the other ring
+	chassis.moveToPose(-(-24), 48, -(0), 300*timeoutMultiplier, {.minSpeed=100}, false); // move towards first ring stack
+	pros::delay(100*timeoutMultiplier); // wait for intake to be done
+
+	// frontIntakeConveyor.move_velocity(0); // stop intake
+
+	chassis.turnToHeading(-(100), 700*timeoutMultiplier, {.direction=(dir_ccw), .maxSpeed=90}, false);
+
+	frontintakeLift.set_value(true);
+
+	chassis.setPose(-(-24), 48, -(100));
+
+	frontIntakeConveyor.move_velocity(-600); // start intake
+
+
+	float a1 = -8;
+	float d1 = 11;
+	float a2 = 15;
+	float d2 = 12;
+
+	// weou weou
+	chassis.moveToPose(-(-24 + cos(a1 * M_PI / 180) * d1), 48 - sin(a1 * M_PI / 180) * d1, -(a1 + 90), 1000 * timeoutMultiplier, {.maxSpeed=90});
+	pros::delay(600);
+	chassis.moveToPose(-(-24), 48, -(90 + a1), 800 * timeoutMultiplier, {.forwards=false, .maxSpeed=80});
+
+	// vrrp
+	chassis.turnToHeading(-(90 + a2), 600*timeoutMultiplier, {.direction=(dir_ccw)});
+
+	// weou weou
+	chassis.moveToPose(-(-24 + cos(a2 * M_PI / 180) * d2), 48 - sin(a2 * M_PI / 180) * d2, -(90 + a2), 1000 * timeoutMultiplier, {.maxSpeed=90});
+	pros::delay(750);
+
+	chassis.moveToPose(-(-16), 48, -(135), 850 * timeoutMultiplier, {.forwards=false, .maxSpeed=80});
+
+	chassis.moveToPose(-(0), 0, -(135), 5000*timeoutMultiplier, {.minSpeed=127}, false);
+
+	pros::delay(1000);
+
+	frontIntakeConveyor.move_velocity(0);
+
+	return;
+}
+
 void autonomous() {
 	auton_init();
 
 	// auton_positive_red();
-	auton_negative_red();
+	// auton_negative_red();
+
+	// auton_positive_blue();
+	auton_negative_blue();
 }
 
 void opcontrol()
