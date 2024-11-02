@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "RED-minus_vex_highstakes_19359A",
+    "project_name": "RED-negative_vex_highstakes_19359A",
     "target": "v5",
     "templates": {
       "LemLib": {

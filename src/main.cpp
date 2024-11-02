@@ -219,10 +219,10 @@ void auton_negative_red() {
 	int timeoutMultiplier = 1;
 	chassis.setPose(-55, 42, -90);
 
-	chassis.turnToHeading(-60, 1000*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=70}); // face first stake
+	chassis.turnToHeading(-60, 750*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=70}); // face first stake
 
-	chassis.moveToPose(-35.2141, 								30.5766, 								-60, 3000*timeoutMultiplier, {.forwards=false, .maxSpeed=60}); // move towards stake
-	chassis.moveToPose(-35.2141 + 5.5 * cos(30 * M_PI / 180), 	30.5766 - 5.5 * sin(30 * M_PI / 180), 	-60, 1000*timeoutMultiplier, {.forwards=false, .maxSpeed=20}, false); // move small distance slower
+	chassis.moveToPose(-35.2141, 								30.5766, 								-60, 1500*timeoutMultiplier, {.forwards=false, .maxSpeed=60}); // move towards stake
+	chassis.moveToPose(-35.2141 + 5.5 * cos(30 * M_PI / 180), 	30.5766 - 5.5 * sin(30 * M_PI / 180), 	-60, 600*timeoutMultiplier, {.forwards=false, .maxSpeed=20}, false); // move small distance slower
 
 	// chassis.turnToHeading(chassis.getPose().theta + 10, 1000*timeoutMultiplier, {.maxSpeed=30}, false);
 
@@ -234,23 +234,23 @@ void auton_negative_red() {
 
 	pros::delay(800);
 
-	chassis.moveToPose(-24 - 2, 24 + 1.1547, -60, 1000*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
+	chassis.moveToPose(-24 - 2, 24 + 1.1547, -60, 750*timeoutMultiplier, {.forwards=false, .maxSpeed=60});
 
-	chassis.turnToHeading(0, 900*timeoutMultiplier, {.direction=dir_cw}, false); // turn towards first ring stack
+	chassis.turnToHeading(0, 700*timeoutMultiplier, {.direction=dir_cw}, false); // turn towards first ring stack
 
 	chassis.setPose(-24, 24, 0);
 
 	frontintakeLift.set_value(true);
-	chassis.moveToPose(-24, 48-8, 0, 3000*timeoutMultiplier, {.minSpeed=100}, false); // move towards first ring stack
+	chassis.moveToPose(-24, 48-8, 0, 1500*timeoutMultiplier, {.minSpeed=100}, false); // move towards first ring stack
 
-	pros::delay(500*timeoutMultiplier); // delay for getting bottom ring latched on
+	pros::delay(700*timeoutMultiplier); // delay for getting bottom ring latched on
 	frontintakeLift.set_value(false); // lift intake so it doesn't get the other ring
-	chassis.moveToPose(-24, 48, 0, 3000*timeoutMultiplier, {.minSpeed=100}, false); // move towards first ring stack
-	pros::delay(900*timeoutMultiplier); // wait for intake to be done
+	chassis.moveToPose(-24, 48, 0, 300*timeoutMultiplier, {.minSpeed=100}, false); // move towards first ring stack
+	pros::delay(100*timeoutMultiplier); // wait for intake to be done
 
 	// frontIntakeConveyor.move_velocity(0); // stop intake
 
-	chassis.turnToHeading(100, 1000*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=90}, false);
+	chassis.turnToHeading(100, 700*timeoutMultiplier, {.direction=dir_cw, .maxSpeed=90}, false);
 
 	frontintakeLift.set_value(true);
 
@@ -265,20 +265,18 @@ void auton_negative_red() {
 	float d2 = 12;
 
 	// weou weou
-	chassis.moveToPose(-24 + cos(a1 * M_PI / 180) * d1, 48 - sin(a1 * M_PI / 180) * d1, a1 + 90, 1000 * timeoutMultiplier, {.maxSpeed=60});
+	chassis.moveToPose(-24 + cos(a1 * M_PI / 180) * d1, 48 - sin(a1 * M_PI / 180) * d1, a1 + 90, 1000 * timeoutMultiplier, {.maxSpeed=90});
 	pros::delay(600);
-	chassis.moveToPose(-24, 48, 90 + a1, 1000 * timeoutMultiplier, {.forwards=false, .maxSpeed=80});
+	chassis.moveToPose(-24, 48, 90 + a1, 800 * timeoutMultiplier, {.forwards=false, .maxSpeed=80});
 
 	// vrrp
-	chassis.turnToHeading(90 + a2, 1000*timeoutMultiplier, {.direction=dir_cw});
+	chassis.turnToHeading(90 + a2, 600*timeoutMultiplier, {.direction=dir_cw});
 
 	// weou weou
-	chassis.moveToPose(-24 + cos(a2 * M_PI / 180) * d2, 48 - sin(a2 * M_PI / 180) * d2, 90 + a2, 1000 * timeoutMultiplier, {.maxSpeed=60});
+	chassis.moveToPose(-24 + cos(a2 * M_PI / 180) * d2, 48 - sin(a2 * M_PI / 180) * d2, 90 + a2, 1000 * timeoutMultiplier, {.maxSpeed=90});
 	pros::delay(600);
-	chassis.moveToPose(-24, 48, 90 + a2, 1000 * timeoutMultiplier, {.forwards=false, .maxSpeed=80});
 
-	chassis.turnToHeading(135, 1000*timeoutMultiplier, {.direction=dir_cw});
-
+	chassis.moveToPose(-16, 48, 135, 850 * timeoutMultiplier, {.forwards=false, .maxSpeed=80});
 
 	chassis.moveToPose(0, 0, 135, 5000*timeoutMultiplier, {.minSpeed=127}, false);
 
