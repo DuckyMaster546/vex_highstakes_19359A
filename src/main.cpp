@@ -45,11 +45,14 @@ lemlib::Drivetrain drivetrain(&left_motor_group,		  // left motor group
 							  2							  // horizontal drift is 2 (for now)
 );
 
-lemlib::OdomSensors sensors(nullptr, // vertical tracking wheel 1, set to null
-							nullptr, // vertical tracking wheel 2, set to nullptr as we are using IMEs
-							nullptr, // horizontal tracking wheel 1
-							nullptr, // horizontal tracking wheel 2, set to nullptr as we don't have a second one
-							&inertialSensor	 // inertial sensor
+lemlib::TrackingWheel odomVertical(&pros::Rotation(0), 2, 0, 450); // TODO: change port & distance
+lemlib::TrackingWheel odomHorizontal(&pros::Rotation(0), 2, 0, 450); // TODO: change port & distance
+
+lemlib::OdomSensors sensors(&odomVertical,		// vertical tracking wheel 1
+							nullptr,			// vertical tracking wheel 2
+							&odomHorizontal,	// horizontal tracking wheel 1
+							nullptr,			// horizontal tracking wheel 2, set to nullptr as we don't have a second one
+							&inertialSensor		// inertial sensor
 );
 
 // lateral PID controller
