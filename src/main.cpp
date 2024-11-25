@@ -192,6 +192,16 @@ void opcontrol()
         // else
         // {
         //  conveyorLift.move_velocity(0);
+
+      // get left y and right y positions
+    int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
+    int rightY = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_Y);
+
+    // move the robot
+    chassis.tank(leftY, rightY);
+
+    // delay to save resources
+    pros::delay(1);
     }
 
     // bool intakeBtnTemp = (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2) || controller.get_digital(pros::E_CONTROLLER_DIGITAL_B));
@@ -323,13 +333,4 @@ void opcontrol()
     // }
     // doinker.set_value(doinkerStatus);
 
-    // get left y and right y positions
-    int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
-    int rightY = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_Y);
-
-    // move the robot
-    chassis.tank(leftY, rightY);
-
-    // delay to save resources
-    pros::delay(1);
 }
