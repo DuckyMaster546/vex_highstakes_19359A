@@ -3,8 +3,8 @@
 
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::ADIDigitalOut clamp{'A'};
-pros::ADIDigitalOut intakeLift{"B"};
-pros::ADIDigitalOut doinker{"C"};
+pros::ADIDigitalOut intakeLift{'B'};
+pros::ADIDigitalOut doinker{'C'};
 // pros::ADIDigitalOut frontintakeLift{'B'};
 // pros::ADIDigitalOut climbHolder{'D'};
 // pros::ADIDigitalOut doinker{'E'}; // corner ring scooper
