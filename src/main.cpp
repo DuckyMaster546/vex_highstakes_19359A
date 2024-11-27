@@ -239,32 +239,6 @@ void opcontrol()
             wallStake.move_velocity(0);
         }
 
-        // if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1))
-        // {
-        //  if (frontIntakeLiftStatus == 0)
-        //  {
-        //      frontIntakeLiftStatus = 1;
-        //      frontintakeLift.set_value(true);
-        //  }
-        //  else if (frontIntakeLiftStatus == 1)
-        //  {
-        //      frontIntakeLiftStatus = 0;
-        //      frontintakeLift.set_value(false);
-        //  };
-        // }
-
-        // if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_RIGHT))
-        // {
-        //  conveyorLift.move_velocity(100);
-        // }
-        // else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN))
-        // {
-        //  conveyorLift.move_velocity(-100);
-        // }
-        // else
-        // {
-        //  conveyorLift.move_velocity(0);
-
         // get left y and right y positions
         int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
         int rightY = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_Y);
