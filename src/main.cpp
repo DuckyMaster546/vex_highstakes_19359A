@@ -5,47 +5,38 @@ pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::ADIDigitalOut clamp{'A'};
 pros::ADIDigitalOut intakeLift{'B'};
 pros::ADIDigitalOut doinker{'C'};
-// pros::ADIDigitalOut frontintakeLift{'B'};
-// pros::ADIDigitalOut climbHolder{'D'};
-// pros::ADIDigitalOut doinker{'E'}; // corner ring scooper
 pros::Motor wallStake(21);
-// pros::Motor frontIntakeConveyor(__);
 pros::Motor frontIntake(16);
 pros::Motor conveyorLift(15);
-// pros::Distance distanceSensor(10);
 pros::Imu inertialSensor(4);
+
+// rotation sensors
+pros::Rotation horizontal_encoder(17);
+pros::Rotation vertical_encoder(14);
+
 int clampStatus = 0;
 int intakeLiftStatus = 0;
 int doinkerStatus = 0;
 
-int frontIntakeLiftStatus = 0;
-int conveyorLiftStatus = 0;
+//int autoIntakeStatus = 0;
+//int autoIntakeBackStartTime;
+//int autoIntakeDetectTime;
 
-int autoIntakeStatus = 0;
-int autoIntakeBackStartTime;
-int autoIntakeDetectTime;
+//const int autoIntakeFlickBackMaxTime = 250; // in driver ctrl for auto intake macro when detected ring of opposite color, how long to jerk backwards for (ms)
+//const int autoIntakeFlickBackDelay = 35;    // how long after detect opp ring to start flick
 
-bool doinkerStatus = false;
-
-const int autoIntakeFlickBackMaxTime = 250; // in driver ctrl for auto intake macro when detected ring of opposite color, how long to jerk backwards for (ms)
-const int autoIntakeFlickBackDelay = 35;    // how long after detect opp ring to start flick
-
-const int autoIntakeWallStakeMaxTime = 2000;
-const int autoIntakeWallStakeDelay = 180;
-
-bool intakeBtnPressed = false;
-bool intakeBackBtnPressed = false;
+//const int autoIntakeWallStakeMaxTime = 2000;
+//const int autoIntakeWallStakeDelay = 180;
+//
+//bool intakeBtnPressed = false;
+//bool intakeBackBtnPressed = false;
 
 auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
-// left motor group
+// motor groups
 pros::MotorGroup left_motor_group({-11, -12, -13}, drive_gearset);
-// right motor group
 pros::MotorGroup right_motor_group({20, 19, 18}, drive_gearset);
 
-// rotations
-pros::Rotation horizontal_encoder(17);
-pros::Rotation vertical_encoder(14);
 // tracking wheels
 lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, lemlib::Omniwheel::NEW_2, 4.625);
 lemlib::TrackingWheel vertical_tracking_wheel(&vertical_encoder, lemlib::Omniwheel::NEW_2, -1.5);
@@ -60,7 +51,7 @@ lemlib::Drivetrain drivetrain(&left_motor_group,          // left motor group
 );
 
 lemlib::OdomSensors sensors(&vertical_tracking_wheel,   // vertical tracking wheel 1
-                            nullptr,                    // vertical tracking wheel 2
+                            nullptr,                    // vertical tracking wheel 2, set to nullptr as we don't have a second one
                             &horizontal_tracking_wheel, // horizontal tracking wheel 1
                             nullptr,                    // horizontal tracking wheel 2, set to nullptr as we don't have a second one
                             &inertialSensor             // inertial sensor
@@ -111,40 +102,36 @@ void initialize()
         } });
 };
 
-void disabled() {}
+void disabled() {};
 
-void competition_initialize() {}
+void competition_initialize() {};
 
 void auton_init()
 {
-}
-
-void auton_positive_red_OLD()
-{
-}
+};
 
 auto dir_ccw = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
 auto dir_cw = lemlib::AngularDirection::CW_CLOCKWISE;
 
 void auton_positive_red()
 {
-}
+};
 
 void auton_negative_red()
 {
-}
+};
 
 void auton_positive_blue()
 {
-}
+};
 
 void auton_negative_blue()
 {
-}
+};
 
 void auton_skills()
 {
-}
+};
 
 void autonomous()
 {
@@ -155,7 +142,9 @@ void autonomous()
 
     // auton_positive_blue();
     // auton_negative_blue();
-}
+
+    // auton_skills();
+};
 
 void opcontrol()
 {
@@ -191,9 +180,8 @@ void opcontrol()
             else if (doinkerStatus = 1) {
                 doinkerStatus = 0;
                 doinker.set_value(false);
-            }
-            
-        }
+            };
+        };
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT))
         {
@@ -209,7 +197,6 @@ void opcontrol()
             };
         };
 
-
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
         {
             frontIntake.move_velocity(600);
@@ -224,7 +211,7 @@ void opcontrol()
         {
             frontIntake.move_velocity(0);
             conveyorLift.move_velocity(0);
-        }
+        };
 
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN))
         {
@@ -237,7 +224,7 @@ void opcontrol()
         else
         {
             wallStake.move_velocity(0);
-        }
+        };
 
         // get left y and right y positions
         int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
@@ -248,7 +235,7 @@ void opcontrol()
 
         // delay to save resources
         pros::delay(1);
-    }
+    };
 
     // bool intakeBtnTemp = (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2) || controller.get_digital(pros::E_CONTROLLER_DIGITAL_B));
     // if (intakeBtnTemp != intakeBtnPressed)
@@ -378,4 +365,4 @@ void opcontrol()
     //  doinkerStatus = !doinkerStatus;
     // }
     // doinker.set_value(doinkerStatus);
-}
+};
