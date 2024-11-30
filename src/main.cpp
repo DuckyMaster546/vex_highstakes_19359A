@@ -18,19 +18,6 @@ int clampStatus = 0;
 int intakeLiftStatus = 0;
 int doinkerStatus = 0;
 
-//int autoIntakeStatus = 0;
-//int autoIntakeBackStartTime;
-//int autoIntakeDetectTime;
-
-//const int autoIntakeFlickBackMaxTime = 250; // in driver ctrl for auto intake macro when detected ring of opposite color, how long to jerk backwards for (ms)
-//const int autoIntakeFlickBackDelay = 35;    // how long after detect opp ring to start flick
-
-//const int autoIntakeWallStakeMaxTime = 2000;
-//const int autoIntakeWallStakeDelay = 180;
-//
-//bool intakeBtnPressed = false;
-//bool intakeBackBtnPressed = false;
-
 auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
 // motor groups
@@ -57,9 +44,9 @@ lemlib::OdomSensors sensors(&vertical_tracking_wheel,   // vertical tracking whe
                             &inertialSensor             // inertial sensor
 );
 
-lemlib::ControllerSettings lateral_controller(15,  // proportional gain (kP)
+lemlib::ControllerSettings lateral_controller(7,  // proportional gain (kP)
                                               0,   // integral gain (kI)
-                                              3,   // derivative gain (kD)
+                                              9,   // derivative gain (kD)
                                               3,   // anti windup
                                               1,   // small error range, in inches
                                               100, // small error range timeout, in milliseconds
@@ -69,9 +56,9 @@ lemlib::ControllerSettings lateral_controller(15,  // proportional gain (kP)
 );
 
 // angular PID controller
-lemlib::ControllerSettings angular_controller(5,   // proportional gain (kP)
+lemlib::ControllerSettings angular_controller(7,   // proportional gain (kP)
                                               0,   // integral gain (kI)
-                                              38,  // derivative gain (kD) // 37 is a tiny bit too high, 35 is a tiny bit too low, 36 still undershoots by a tiny bit, so does 36.5 (this comment was added before adjusting the next vars)
+                                              71,  // derivative gain (kD) // 37 is a tiny bit too high, 35 is a tiny bit too low, 36 still undershoots by a tiny bit, so does 36.5 (this comment was added before adjusting the next vars)
                                               3,   // anti windup
                                               1,   // small error range, in degrees
                                               100, // small error range timeout, in milliseconds
@@ -133,12 +120,21 @@ void auton_skills()
 {
 };
 
+void auton_tuning() {
+    chassis.calibrate();
+    chassis.setPose(0, 0, 0);
+    chassis.moveToPoint(0, 48, 5000);
+    chassis.turnToHeading(180, 2000);
+};
+
 void autonomous()
 {
     auton_init();
 
+    auton_tuning();
+
     // auton_positive_red();
-    // auton_negative_red();x    x
+    // auton_negative_red();
 
     // auton_positive_blue();
     // auton_negative_blue();
@@ -173,11 +169,11 @@ void opcontrol()
         };
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
-            if (doinkerStatus = 0) {
+            if (doinkerStatus == 0) {
                 doinkerStatus = 1;
                 doinker.set_value(true);
             }
-            else if (doinkerStatus = 1) {
+            else if (doinkerStatus == 1) {
                 doinkerStatus = 0;
                 doinker.set_value(false);
             };
@@ -236,133 +232,4 @@ void opcontrol()
         // delay to save resources
         pros::delay(1);
     };
-
-    // bool intakeBtnTemp = (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2) || controller.get_digital(pros::E_CONTROLLER_DIGITAL_B));
-    // if (intakeBtnTemp != intakeBtnPressed)
-    // {
-    //  intakeBtnPressed = intakeBtnTemp;
-    //  if (intakeBtnPressed)
-    //  {
-    //      autoIntakeStatus = 1;
-    //  }
-    //  else
-    //  {
-    //      autoIntakeStatus = 0;
-    //  }
-    // }
-
-    // if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2) != intakeBackBtnPressed)
-    // {
-    //  intakeBackBtnPressed = controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2);
-    //  if (intakeBackBtnPressed)
-    //  {
-    //      autoIntakeStatus = -1;
-    //  }
-    //  else
-    //  {
-    //      autoIntakeStatus = 0;
-    //  }
-    // }
-
-    // DONT USE THE LIGHT! cuz it throws off the color detection
-    // if (autoIntakeStatus == 0) {
-    // opticalSensor.set_led_pwm(0);
-    // }
-    // else {
-    // opticalSensor.set_led_pwm(50);
-    // }
-
-    // if (autoIntakeStatus != 1) {
-    // controller.print(0, 0, "not 1");
-    // }
-
-    // if (autoIntakeStatus == 1)
-    // {
-    //  // automatic intake
-    //  // controller.print(0, 0, "1!!!!");
-    //  if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_B))
-    //  {
-    //      frontIntakeConveyor.move_velocity(-125);
-    //  }
-    //  else
-    //  {
-    //      frontIntakeConveyor.move_velocity(-600);
-    //  }
-
-    //  double distance = distanceSensor.get_distance(); // detect distance the distance sensor is seeing
-
-    //  if (distance < 5)
-    //  {
-    //      if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_B))
-    //      {
-    //          autoIntakeStatus = 4;
-    //      }
-    //  }
-    // }
-    // else if (autoIntakeStatus == 0)
-    // {
-    //  frontIntakeConveyor.move_velocity(0);
-    //  // // manual intake control
-    //  // if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
-    //  // {
-    //  // frontIntakeConveyor.move_velocity(-600);
-    //  // }
-    //  // else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2))
-    //  // {
-    //  // frontIntakeConveyor.move_velocity(600);
-    //  // }
-    //  // else
-    //  // {
-    //  // frontIntakeConveyor.move_velocity(0);
-    //  // }
-    // }
-    // else if (autoIntakeStatus == -1)
-    // {
-    //  frontIntakeConveyor.move_velocity(600);
-    // }
-    // else if (autoIntakeStatus == 2)
-    // {
-    //  int delayMultiplier = controller.get_digital(pros::E_CONTROLLER_DIGITAL_B) ? 7 : 1;
-    //  if (pros::millis() - autoIntakeDetectTime > autoIntakeFlickBackDelay * delayMultiplier)
-    //  {
-    //      frontIntakeConveyor.move_velocity(600);
-    //      autoIntakeStatus = 3;
-    //      autoIntakeBackStartTime = pros::millis();
-    //  }
-    // }
-    // else if (autoIntakeStatus == 3)
-    // {
-    //  if (pros::millis() - autoIntakeBackStartTime > autoIntakeFlickBackMaxTime)
-    //  {
-    //      autoIntakeStatus = 1;
-    //  }
-    // }
-    // else if (autoIntakeStatus == 4)
-    // {
-    //  frontIntakeConveyor.move_velocity(-75);
-    //  autoIntakeBackStartTime = pros::millis();
-    //  autoIntakeStatus = 5;
-    // }
-    // else if (autoIntakeStatus == 5)
-    // {
-    //  if (pros::millis() - autoIntakeBackStartTime > autoIntakeWallStakeDelay)
-    //  {
-    //      autoIntakeBackStartTime = pros::millis();
-    //      autoIntakeStatus = 6;
-    //  }
-    // }
-    // else if (autoIntakeStatus == 6)
-    // {
-    //  frontIntakeConveyor.move_velocity(200);
-    //  if (pros::millis() - autoIntakeBackStartTime > autoIntakeWallStakeMaxTime)
-    //  {
-    //      autoIntakeStatus = 1;
-    //  }
-    // }
-
-    // if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y))
-    // {
-    //  doinkerStatus = !doinkerStatus;
-    // }
-    // doinker.set_value(doinkerStatus);
-};
+}
