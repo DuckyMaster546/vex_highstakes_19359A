@@ -5,7 +5,7 @@ pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::ADIDigitalOut clamp{'A'};
 pros::ADIDigitalOut intakeLift{'B'};
 pros::ADIDigitalOut doinker{'C'};
-pros::Motor wallStake(21);
+pros::Motor wallStakeMotor(21);
 pros::Motor frontIntake(16);
 pros::Motor conveyorLift(15);
 pros::Imu inertialSensor(4);
@@ -13,10 +13,21 @@ pros::Imu inertialSensor(4);
 // rotation sensors
 pros::Rotation horizontal_encoder(17);
 pros::Rotation vertical_encoder(14);
+pros::Rotation wallStakeRotation(2);
+
+// lemlib::PID wallStakePID(1, 0, 5, 0, false);
+
+float wallStakeKP = 0.001;
+double wallStakePositions[] = {0, 35, 315};
+int wallStakeCycle = 0;
+
+int wallStakeCurrentPosition = 0;
 
 int clampStatus = 0;
 int intakeLiftStatus = 0;
 int doinkerStatus = 0;
+
+double error = 0;
 
 auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
@@ -81,7 +92,7 @@ void initialize()
                            {
         while (true) {
             // print robot location to the brain screen
-            pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
+            pros::lcd::print(0, "X: %f", error); // x
             pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
             pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading
             // delay to save resources
@@ -142,13 +153,18 @@ void autonomous()
     // auton_skills();
 };
 
-void opcontrol()
-{
+void drive_init() {
     chassis.calibrate(false);
     clamp.set_value(false);
     doinker.set_value(false);
     intakeLift.set_value(false);
-    wallStake.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+    wallStakeMotor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+    wallStakeRotation.set_position(0);
+    wallStakeMotor.tare_position();
+}
+
+void opcontrol()
+{
 
     // loop forever
     while (true)
@@ -211,16 +227,43 @@ void opcontrol()
 
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN))
         {
-            wallStake.move_velocity(-600);
+            wallStakeCycle = 0;
+            controller.print(0, 0, "REST ");
+
+            wallStakeMotor.move_absolute(wallStakePositions[wallStakeCycle] * 900.f / 360.f, 200);
         }
-        else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_RIGHT))
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT))
         {
-            wallStake.move_velocity(600);
+            wallStakeCycle++;
+            wallStakeCycle = wallStakeCycle % (sizeof(wallStakePositions)/sizeof(wallStakePositions[0]));
+            switch (wallStakeCycle)
+            {
+                case 0:
+                    controller.print(0, 0, "REST ");
+                    break;
+                case 1:
+                    controller.print(0, 0, "GRAB ");
+                    break;
+                case 2:
+                    controller.print(0, 0, "SCORE");
+                    break;
+            }
         }
-        else
-        {
-            wallStake.move_velocity(0);
-        };
+
+        // if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_LEFT)) {
+        //     wallStakeMotor.move_velocity(100);
+        // }
+        // else {
+        //     wallStakeMotor.move_velocity(0);
+        // }
+
+        error = wallStakePositions[wallStakeCycle] - wallStakeMotor.get_position() * 360 / 900;
+        // controller.print(0, 0, error);
+        wallStakeMotor.move_velocity(-error * 0.1);
+
+
+
+        // wallStakeMotor.move_absolute(wallStakePositions[wallStakeCycle] * 900.f / 360.f, 200);
 
         // get left y and right y positions
         int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
