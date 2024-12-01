@@ -15,11 +15,17 @@ pros::Rotation horizontal_encoder(17);
 pros::Rotation vertical_encoder(14);
 pros::Rotation wallStakeRotation(2);
 
-// lemlib::PID wallStakePID(1, 0, 5, 0, false);
+lemlib::PID wallStakePID(1, 0, 186, 0, false);
 
 float wallStakeKP = 0.001;
-double wallStakePositions[] = {0, 35, 315};
+// double wallStakePositions[] = {0, -135}; // for tuning PID
+double wallStakePositions[] = {0, -35, -370}; // actual positions
+int wallStakeMaxSpeeds[] = {100, 0, 100};
+float wallStakeMinErrors[] = {0, 0, 0};
+float wallStakeMinError = 8;
 int wallStakeCycle = 0;
+float wallStakePIDOutput = 0;
+int wallStakeMaxSpeed = 100;
 
 int wallStakeCurrentPosition = 0;
 
@@ -92,7 +98,7 @@ void initialize()
                            {
         while (true) {
             // print robot location to the brain screen
-            pros::lcd::print(0, "X: %f", error); // x
+            pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
             pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
             pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading
             // delay to save resources
@@ -161,6 +167,39 @@ void drive_init() {
     wallStakeMotor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
     wallStakeRotation.set_position(0);
     wallStakeMotor.tare_position();
+}
+
+int confine(int a, int min, int max) {
+    return (
+        a < min ? min : (
+            a > max ? max : a
+        )
+    );
+};
+
+void ladyBrownUpdate() {
+    int target = wallStakePositions[wallStakeCycle];
+    int current = wallStakeMotor.get_position() * 360 / 900;
+
+    wallStakeMaxSpeed = wallStakeMaxSpeeds[wallStakeCycle];
+    wallStakeMinError = wallStakeMinErrors[wallStakeCycle];
+
+    error = target - current;
+
+    if (abs(error) <= wallStakeMinError) {
+        error /= 2;
+    }
+
+    wallStakePIDOutput = wallStakePID.update(error);
+    if (wallStakeMaxSpeed != 0) {
+        wallStakePIDOutput = confine(wallStakePIDOutput, -wallStakeMaxSpeed, wallStakeMaxSpeed);
+    }
+    wallStakeMotor.move_velocity(wallStakePIDOutput);
+
+    pros::lcd::print(3, "lb err %f", error);
+    pros::lcd::print(4, "lb tar %f,", target);
+    pros::lcd::print(5, "lb cur %f", current);
+    pros::lcd::print(6, "lb pid %f", wallStakePIDOutput);
 }
 
 void opcontrol()
@@ -250,20 +289,8 @@ void opcontrol()
             }
         }
 
-        // if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_LEFT)) {
-        //     wallStakeMotor.move_velocity(100);
-        // }
-        // else {
-        //     wallStakeMotor.move_velocity(0);
-        // }
+        ladyBrownUpdate();
 
-        error = wallStakePositions[wallStakeCycle] - wallStakeMotor.get_position() * 360 / 900;
-        // controller.print(0, 0, error);
-        wallStakeMotor.move_velocity(-error * 0.1);
-
-
-
-        // wallStakeMotor.move_absolute(wallStakePositions[wallStakeCycle] * 900.f / 360.f, 200);
 
         // get left y and right y positions
         int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
