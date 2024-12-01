@@ -19,13 +19,14 @@ lemlib::PID wallStakePID(1, 0, 186, 0, false);
 
 float wallStakeKP = 0.001;
 // double wallStakePositions[] = {0, -135}; // for tuning PID
-double wallStakePositions[] = {0, -35, -370}; // actual positions
+double wallStakePositions[] = {0, -45, -370}; // actual positions
 int wallStakeMaxSpeeds[] = {100, 0, 100};
 float wallStakeMinErrors[] = {0, 0, 0};
 float wallStakeMinError = 8;
 int wallStakeCycle = 0;
 float wallStakePIDOutput = 0;
 int wallStakeMaxSpeed = 100;
+bool wallStakePosReachedZero = false;
 
 int wallStakeCurrentPosition = 0;
 
@@ -42,7 +43,7 @@ pros::MotorGroup left_motor_group({-11, -12, -13}, drive_gearset);
 pros::MotorGroup right_motor_group({20, 19, 18}, drive_gearset);
 
 // tracking wheels
-lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, lemlib::Omniwheel::NEW_2, 4.75);
+lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, lemlib::Omniwheel::NEW_2, -4.75);
 lemlib::TrackingWheel vertical_tracking_wheel(&vertical_encoder, lemlib::Omniwheel::NEW_2, -1.5);
 
 // drivetrain settings
@@ -56,7 +57,7 @@ lemlib::Drivetrain drivetrain(&left_motor_group,          // left motor group
 
 lemlib::OdomSensors sensors(&vertical_tracking_wheel,   // vertical tracking wheel 1
                             nullptr,                    // vertical tracking wheel 2, set to nullptr as we don't have a second one
-                            nullptr, // horizontal tracking wheel 1
+                            &horizontal_tracking_wheel, // horizontal tracking wheel 1
                             nullptr,                    // horizontal tracking wheel 2, set to nullptr as we don't have a second one
                             &inertialSensor             // inertial sensor
 );
@@ -101,6 +102,7 @@ void initialize()
             pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
             pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
             pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading
+            lemlib::telemetrySink()->info("Chassis pose: {}", chassis.getPose());
             // delay to save resources
             pros::delay(20);
         } });
@@ -138,6 +140,43 @@ void auton_blue_negative() {
 }
 
 void auton_skills() {
+    chassis.setPose(-60, 0, 90);
+    chassis.moveToPoint(-48, 0, 3000);
+    chassis.turnToHeading(0, 1000);
+    chassis.moveToPose(-48, -12, 0, 3000, {.forwards=false});
+    //clamp on
+    chassis.moveToPose(-48, -24, 0, 3000, {.forwards=false});
+    chassis.turnToPoint(-24, -24, 1000);
+    //intake on
+    chassis.moveToPoint(-24, -24, 3000);
+    chassis.turnToHeading(135, 1000);
+
+    chassis.moveToPose(24, -48, 90, 3000); //move to ring on right bottom
+
+    chassis.moveToPoint(0, -48, 3000, {.forwards=false});
+    chassis.turnToHeading(180, 1000);
+    chassis.moveToPoint(0, -54, 3000);
+
+    //ladybrown
+    //intake off
+
+    chassis.turnToPoint(-24, -48, 1000);
+
+    //intake on
+    chassis.moveToPoint(-24, -48, 3000);
+
+    chassis.turnToHeading(-90, 1000);
+    chassis.moveToPose(-60, -48, -90, 3000);
+    chassis.turnToPoint(-48, -60, 3000);
+    chassis.moveToPoint(-48, -60, 3000);
+    chassis.turnToHeading(90, 1000);
+    chassis.moveToPose(-54, -60, 90, 3000, {.forwards=false}); // move to bottom left corner
+    chassis.turnToHeading(60, 1000);
+
+    //clamp off
+
+    chassis.moveToPose(-36, -36, 45, 3000);
+    chassis.moveToPoint(0, 0, 3000); // move to center
 }
 
 void auton_testing() {
@@ -151,13 +190,13 @@ void autonomous()
 {
     auton_init();
     // auton_tuning();
-    auton_testing();
+    // auton_testing();
 
     // auton_red_positive(chassis);
     // auton_red_negative(chassis);
     // auton_blue_positive(chassis);
     // auton_blue_negative(chassis);
-    // auton_skills();
+    auton_skills();
 };
 
 void drive_init() {
@@ -179,6 +218,12 @@ int confine(int a, int min, int max) {
 };
 
 void ladyBrownUpdate() {
+    if (wallStakePosReachedZero) {
+        //slowly move down when in rest position and reached position so that it doesn't obstruct ring scoring
+        wallStakeMotor.move_velocity(5);
+        wallStakeMotor.tare_position();
+        return;
+    }
     int target = wallStakePositions[wallStakeCycle];
     int current = wallStakeMotor.get_position() * 360 / 900;
 
@@ -189,6 +234,9 @@ void ladyBrownUpdate() {
 
     if (abs(error) <= wallStakeMinError) {
         error /= 2;
+        if (wallStakeCycle == 0) {
+            wallStakePosReachedZero = true;
+        }
     }
 
     wallStakePIDOutput = wallStakePID.update(error);
@@ -276,6 +324,7 @@ void opcontrol()
         {
             wallStakeCycle++;
             wallStakeCycle = wallStakeCycle % (sizeof(wallStakePositions)/sizeof(wallStakePositions[0]));
+            wallStakePosReachedZero = false;
             switch (wallStakeCycle)
             {
                 case 0:
