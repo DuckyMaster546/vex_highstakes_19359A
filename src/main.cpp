@@ -42,7 +42,7 @@ pros::MotorGroup left_motor_group({-11, -12, -13}, drive_gearset);
 pros::MotorGroup right_motor_group({20, 19, 18}, drive_gearset);
 
 // tracking wheels
-lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, lemlib::Omniwheel::NEW_2, 4.625);
+lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, lemlib::Omniwheel::NEW_2, 4.75);
 lemlib::TrackingWheel vertical_tracking_wheel(&vertical_encoder, lemlib::Omniwheel::NEW_2, -1.5);
 
 // drivetrain settings
@@ -56,14 +56,14 @@ lemlib::Drivetrain drivetrain(&left_motor_group,          // left motor group
 
 lemlib::OdomSensors sensors(&vertical_tracking_wheel,   // vertical tracking wheel 1
                             nullptr,                    // vertical tracking wheel 2, set to nullptr as we don't have a second one
-                            &horizontal_tracking_wheel, // horizontal tracking wheel 1
+                            nullptr, // horizontal tracking wheel 1
                             nullptr,                    // horizontal tracking wheel 2, set to nullptr as we don't have a second one
                             &inertialSensor             // inertial sensor
 );
 
-lemlib::ControllerSettings lateral_controller(7,  // proportional gain (kP)
+lemlib::ControllerSettings lateral_controller(8,  // proportional gain (kP)
                                               0,   // integral gain (kI)
-                                              9,   // derivative gain (kD)
+                                              8,   // derivative gain (kD)
                                               3,   // anti windup
                                               1,   // small error range, in inches
                                               100, // small error range timeout, in milliseconds
@@ -73,9 +73,9 @@ lemlib::ControllerSettings lateral_controller(7,  // proportional gain (kP)
 );
 
 // angular PID controller
-lemlib::ControllerSettings angular_controller(7,   // proportional gain (kP)
+lemlib::ControllerSettings angular_controller(7.5,   // proportional gain (kP)
                                               0,   // integral gain (kI)
-                                              71,  // derivative gain (kD) // 37 is a tiny bit too high, 35 is a tiny bit too low, 36 still undershoots by a tiny bit, so does 36.5 (this comment was added before adjusting the next vars)
+                                              75,  // derivative gain (kD)
                                               3,   // anti windup
                                               1,   // small error range, in degrees
                                               100, // small error range timeout, in milliseconds
@@ -112,50 +112,51 @@ void competition_initialize() {};
 
 void auton_init()
 {
+    chassis.calibrate();
 };
 
 auto dir_ccw = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
 auto dir_cw = lemlib::AngularDirection::CW_CLOCKWISE;
 
-void auton_positive_red()
-{
-};
-
-void auton_negative_red()
-{
-};
-
-void auton_positive_blue()
-{
-};
-
-void auton_negative_blue()
-{
-};
-
-void auton_skills()
-{
-};
-
 void auton_tuning() {
     chassis.calibrate();
     chassis.setPose(0, 0, 0);
-    chassis.moveToPoint(0, 48, 5000);
-    chassis.turnToHeading(180, 2000);
+    // chassis.moveToPoint(0, 48, 5000);
+    chassis.turnToHeading(90, 2000);
 };
+
+void auton_red_positive() {
+}
+
+void auton_red_negative() {
+}
+
+void auton_blue_positive() {
+}
+
+void auton_blue_negative() {
+}
+
+void auton_skills() {
+}
+
+void auton_testing() {
+    chassis.setPose(0,0,0);
+    chassis.moveToPoint(0, 48, 3000);
+    chassis.turnToHeading(180, 3000);
+    chassis.moveToPoint(0, 0, 3000);
+}
 
 void autonomous()
 {
     auton_init();
+    // auton_tuning();
+    auton_testing();
 
-    auton_tuning();
-
-    // auton_positive_red();
-    // auton_negative_red();
-
-    // auton_positive_blue();
-    // auton_negative_blue();
-
+    // auton_red_positive(chassis);
+    // auton_red_negative(chassis);
+    // auton_blue_positive(chassis);
+    // auton_blue_negative(chassis);
     // auton_skills();
 };
 
@@ -196,10 +197,10 @@ void ladyBrownUpdate() {
     }
     wallStakeMotor.move_velocity(wallStakePIDOutput);
 
-    pros::lcd::print(3, "lb err %f", error);
-    pros::lcd::print(4, "lb tar %f,", target);
-    pros::lcd::print(5, "lb cur %f", current);
-    pros::lcd::print(6, "lb pid %f", wallStakePIDOutput);
+    // pros::lcd::print(3, "lb err %f", error);
+    // pros::lcd::print(4, "lb tar %f,", target);
+    // pros::lcd::print(5, "lb cur %f", current);
+    // pros::lcd::print(6, "lb pid %f", wallStakePIDOutput);
 }
 
 void opcontrol()
