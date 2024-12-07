@@ -15,18 +15,24 @@ pros::Rotation horizontal_encoder(17);
 pros::Rotation vertical_encoder(14);
 pros::Rotation wallStakeRotation(2);
 
-lemlib::PID wallStakePID(1, 0, 186, 0, false);
+lemlib::PID wallStakePID(1.7, 0, 70, 0, false);
 
-float wallStakeKP = 0.001;
-// double wallStakePositions[] = {0, -135}; // for tuning PID
-double wallStakePositions[] = {0, -45, -370}; // actual positions
-int wallStakeMaxSpeeds[] = {100, 0, 100};
+// double wallStakePositions[] = {0, 45}; // for tuning PID
+float wallStakePositions[] = {0, 10.25, 120}; // actual positions
+int wallStakeMaxSpeeds[] = {40, 0, 75};
+// int wallStakeMaxSpeeds[] = {0, 0, 0};
 float wallStakeMinErrors[] = {0, 0, 0};
 float wallStakeMinError = 8;
 int wallStakeCycle = 0;
 float wallStakePIDOutput = 0;
 int wallStakeMaxSpeed = 100;
 bool wallStakePosReachedZero = false;
+int wallStakeMotorHomeStartTime = 0;
+int wallStakeMotorHomeMaxTime = 4000;
+
+float wallStakePIDError;
+float wallStakePIDCurrent;
+float wallStakePIDTarget;
 
 int wallStakeCurrentPosition = 0;
 
@@ -34,7 +40,7 @@ int clampStatus = 0;
 int intakeLiftStatus = 0;
 int doinkerStatus = 0;
 
-double error = 0;
+float error = 0;
 
 auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
@@ -76,14 +82,25 @@ lemlib::ControllerSettings lateral_controller(8,  // proportional gain (kP)
 // angular PID controller
 lemlib::ControllerSettings angular_controller(7.5,   // proportional gain (kP)
                                               0,   // integral gain (kI)
-                                              75,  // derivative gain (kD)
-                                              3,   // anti windup
+                                              78,  // derivative gain (kD)
+                                              1.277 * 1.5,   // anti windup
                                               1,   // small error range, in degrees
                                               100, // small error range timeout, in milliseconds
                                               3,   // large error range, in degrees
                                               500, // large error range timeout, in milliseconds
                                               20   // maximum acceleration (slew)
 );
+
+/*
+ANGULAR ANTI WINDUP MEASURING DATA:
+30 - 28.54 =1.46
+60 - 58.378 =1.622
+90 - 88.511 = 1.489
+120 - 118.255 =1.745
+150 - 149.587 =0.413
+180 - 179.068542 =0.931
+(1.46+1.622+1.489+1.745+0.413+0.931)/6=1.277
+*/
 
 lemlib::Chassis chassis(drivetrain,         // drivetrain settings
                         lateral_controller, // lateral PID settings
@@ -102,7 +119,11 @@ void initialize()
             pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
             pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
             pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading
-            lemlib::telemetrySink()->info("Chassis pose: {}", chassis.getPose());
+
+            pros::lcd::print(3, "wscur: %f", wallStakePIDCurrent);
+            pros::lcd::print(4, "wstar: %f", wallStakePIDTarget);
+            pros::lcd::print(5, "wserr: %f", wallStakePIDError);
+            pros::lcd::print(6, "wspid: %f", wallStakePIDOutput);
             // delay to save resources
             pros::delay(20);
         } });
@@ -123,8 +144,9 @@ auto dir_cw = lemlib::AngularDirection::CW_CLOCKWISE;
 void auton_tuning() {
     chassis.calibrate();
     chassis.setPose(0, 0, 0);
-    // chassis.moveToPoint(0, 48, 5000);
-    chassis.turnToHeading(90, 2000);
+    chassis.moveToPoint(0, 2 * 24, 3000);
+    chassis.turnToHeading(180, 3000);
+    chassis.moveToPoint(0, 0, 3000);
 };
 
 void auton_red_positive() {
@@ -177,13 +199,77 @@ void auton_skills() {
 
     chassis.moveToPose(-36, -36, 45, 3000);
     chassis.moveToPoint(0, 0, 3000); // move to center
+    chassis.turnToHeading(-45, 1000);
+
+    chassis.moveToPoint(-24, 24, 3000);
+
+    chassis.turnToHeading(0, 1000);
+
+    chassis.moveToPoint(-24, 12, 3000, {.forwards=false});
+
+    chassis.turnToPoint(0, 0, 1000);
+
+    chassis.moveToPoint(-36, 16, 2000);
+
+    // clamp
+    // intake on (it was already on but just for reference)
+
+    chassis.turnToPoint(-24, 24, 1000);
+
+    chassis.moveToPoint(-24, 24, 1000);
+
+    chassis.turnToPoint(-24, 48, 1000);
+    chassis.moveToPoint(-24, 48, 3000);
+
+    chassis.turnToPoint(-48, 48, 1000);
+    chassis.moveToPoint(-60, 48, 2000);
+    chassis.turnToPoint(-48, 60, 1000);
+    chassis.moveToPoint(-48, 60, 1000);
+
+    chassis.turnToHeading(100, 1000);
+
+    chassis.moveToPose(-54, 61, 100, 2000, {.forwards=false});
+
+    // clamp off
+
+    chassis.turnToPoint(0, 60, 1000);
+    chassis.moveToPoint(0, 60, 1000);
+    chassis.turnToHeading(180, 1000);
+    chassis.moveToPoint(0, 62, 1000);
+    chassis.moveToPoint(0, 37, 1000);
+
+    chassis.turnToPoint(48, 0, 1000);
+    chassis.moveToPoint(38, 8, 1000);
+    chassis.turnToPoint(24, 24, 1000);
+    chassis.moveToPoint(24, 24, 1000);
+    chassis.turnToPoint(24, 48, 1000);
+    chassis.moveToPoint(24, 48, 2000);
+    chassis.turnToPoint(48, 48, 2000);
+    chassis.moveToPoint(60, 48, 2000);
+
+    chassis.turnToPoint(48, 60, 1000);
+
+    chassis.moveToPoint(48, 60, 3000);
+
+    chassis.turnToHeading(-100, 1000);
+    chassis.moveToPoint(56, 61.5, 3000); // back up into top right corner
+
+    // clamp off
+
+    chassis.turnToPoint(24, -24, 3000);
+    chassis.moveToPoint(24, -24, 3000);
+
+    chassis.turnToHeading(-135, 1000);
+    chassis.moveToPoint(48, 0, 3000, {.forwards=false});
+    chassis.turnToHeading(-90, 1000);
+    chassis.moveToPoint(60, 0, 3000, {.forwards=false});
+
+    chassis.turnToHeading(180, 1000);
 }
 
 void auton_testing() {
-    chassis.setPose(0,0,0);
-    chassis.moveToPoint(0, 48, 3000);
-    chassis.turnToHeading(180, 3000);
-    chassis.moveToPoint(0, 0, 3000);
+    chassis.setPose(-57, 0, 90);
+    chassis.moveToPose(-24, -48, 180, 5000);
 }
 
 void autonomous()
@@ -205,8 +291,9 @@ void drive_init() {
     doinker.set_value(false);
     intakeLift.set_value(false);
     wallStakeMotor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
-    wallStakeRotation.set_position(0);
     wallStakeMotor.tare_position();
+    wallStakeRotation.reset();
+    wallStakeRotation.set_data_rate(5);
 }
 
 int confine(int a, int min, int max) {
@@ -218,24 +305,26 @@ int confine(int a, int min, int max) {
 };
 
 void ladyBrownUpdate() {
-    if (wallStakePosReachedZero) {
-        //slowly move down when in rest position and reached position so that it doesn't obstruct ring scoring
-        wallStakeMotor.move_velocity(5);
-        wallStakeMotor.tare_position();
-        return;
+    wallStakePIDTarget = wallStakePositions[wallStakeCycle];
+    // int current = wallStakeMotor.get_position() * 360 / 900; // using motor built-in motor
+    wallStakePIDCurrent = wallStakeRotation.get_position() / 100.0;
+    if (wallStakePIDCurrent > 180) {
+        wallStakePIDCurrent -= 360;
     }
-    int target = wallStakePositions[wallStakeCycle];
-    int current = wallStakeMotor.get_position() * 360 / 900;
 
     wallStakeMaxSpeed = wallStakeMaxSpeeds[wallStakeCycle];
+    if (wallStakeCycle == 2 && wallStakeCurrentPosition < 65) {
+        wallStakeMaxSpeed = 0;
+    }
     wallStakeMinError = wallStakeMinErrors[wallStakeCycle];
 
-    error = target - current;
+    error = wallStakePIDTarget - wallStakePIDCurrent;
 
     if (abs(error) <= wallStakeMinError) {
         error /= 2;
         if (wallStakeCycle == 0) {
             wallStakePosReachedZero = true;
+            wallStakeMotorHomeStartTime = pros::millis();
         }
     }
 
@@ -243,7 +332,7 @@ void ladyBrownUpdate() {
     if (wallStakeMaxSpeed != 0) {
         wallStakePIDOutput = confine(wallStakePIDOutput, -wallStakeMaxSpeed, wallStakeMaxSpeed);
     }
-    wallStakeMotor.move_velocity(wallStakePIDOutput);
+    wallStakeMotor.move_velocity(-wallStakePIDOutput);
 
     // pros::lcd::print(3, "lb err %f", error);
     // pros::lcd::print(4, "lb tar %f,", target);
@@ -253,7 +342,7 @@ void ladyBrownUpdate() {
 
 void opcontrol()
 {
-
+    drive_init();
     // loop forever
     while (true)
     {
@@ -340,6 +429,9 @@ void opcontrol()
         }
 
         ladyBrownUpdate();
+
+        // pros::lcd::print(3, "t%f", pros::millis());
+        // pros::lcd::print(4, "wst%f", wallStakeMotorHomeStartTime);
 
 
         // get left y and right y positions
