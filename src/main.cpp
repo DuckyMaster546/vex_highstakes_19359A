@@ -5,6 +5,7 @@ pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::ADIDigitalOut clamp{'A'};
 pros::ADIDigitalOut intakeLift{'B'};
 pros::ADIDigitalOut doinker{'C'};
+pros::ADIDigitalOut wallStakePiston{'D'};
 pros::Motor wallStakeMotor(21);
 pros::Motor frontIntake(16);
 pros::Motor conveyorLift(15);
@@ -133,6 +134,9 @@ void disabled() {};
 
 void competition_initialize() {};
 
+#define clamp_on clamp.set_value(true);
+#define clamp_off clamp.set_value(false);
+
 void auton_init()
 {
     chassis.calibrate();
@@ -161,31 +165,42 @@ void auton_blue_positive() {
 void auton_blue_negative() {
 }
 
+void runIntake(int8_t direction) {
+    frontIntake.move_velocity(600 * direction);
+    conveyorLift.move_velocity(-600 * direction);
+}
+
 void auton_skills() {
+    runIntake(1);
+    pros::delay(2000);
+
     chassis.setPose(-60, 0, 90);
     chassis.moveToPoint(-48, 0, 3000);
     chassis.turnToHeading(0, 1000);
-    chassis.moveToPose(-48, -12, 0, 3000, {.forwards=false});
-    //clamp on
-    chassis.moveToPose(-48, -24, 0, 3000, {.forwards=false});
-    chassis.turnToPoint(-24, -24, 1000);
-    //intake on
+    chassis.moveToPose(-48, -17, 0, 3000, {.forwards=false});
+    chassis.moveToPose(-48, -18, 0, 500, {.forwards=false}, false);
+
+    clamp_on;
+
+    chassis.moveToPose(-48, -24, 0, 700, {.forwards=false}, false);
+    chassis.turnToPoint(-24, -24, 1000, {}, false);
+
     chassis.moveToPoint(-24, -24, 3000);
     chassis.turnToHeading(135, 1000);
 
+    chassis.moveToPose(0, -48, 90, 3000);
     chassis.moveToPose(24, -48, 90, 3000); //move to ring on right bottom
 
-    chassis.moveToPoint(0, -48, 3000, {.forwards=false});
+    chassis.moveToPoint(0, -48, 3000, {.forwards=false, .maxSpeed=60});
     chassis.turnToHeading(180, 1000);
-    chassis.moveToPoint(0, -54, 3000);
+    chassis.moveToPoint(0, -52, 3000, {}, false);
 
     //ladybrown
-    //intake off
 
-    chassis.turnToPoint(-24, -48, 1000);
+    chassis.turnToPoint(-24, -44, 1000);
 
     //intake on
-    chassis.moveToPoint(-24, -48, 3000);
+    chassis.moveToPoint(-24, -44, 3000);
 
     chassis.turnToHeading(-90, 1000);
     chassis.moveToPose(-60, -48, -90, 3000);
@@ -193,13 +208,15 @@ void auton_skills() {
     chassis.moveToPoint(-48, -60, 3000);
     chassis.turnToHeading(90, 1000);
     chassis.moveToPose(-54, -60, 90, 3000, {.forwards=false}); // move to bottom left corner
-    chassis.turnToHeading(60, 1000);
+    chassis.turnToHeading(60, 1000, {}, false);
 
-    //clamp off
+    clamp_off;
 
     chassis.moveToPose(-36, -36, 45, 3000);
     chassis.moveToPoint(0, 0, 3000); // move to center
     chassis.turnToHeading(-45, 1000);
+
+    return;
 
     chassis.moveToPoint(-24, 24, 3000);
 
@@ -209,10 +226,12 @@ void auton_skills() {
 
     chassis.turnToPoint(0, 0, 1000);
 
-    chassis.moveToPoint(-36, 16, 2000);
+    chassis.moveToPoint(-38.5, 18.5, 2000, {.forwards=false}, false);
 
     // clamp
+    clamp_on;
     // intake on (it was already on but just for reference)
+    runIntake(1);
 
     chassis.turnToPoint(-24, 24, 1000);
 
@@ -228,9 +247,10 @@ void auton_skills() {
 
     chassis.turnToHeading(100, 1000);
 
-    chassis.moveToPose(-54, 61, 100, 2000, {.forwards=false});
+    chassis.moveToPose(-54, 61, 100, 2000, {.forwards=false}, false);
 
     // clamp off
+    clamp_off;
 
     chassis.turnToPoint(0, 60, 1000);
     chassis.moveToPoint(0, 60, 1000);
@@ -252,9 +272,10 @@ void auton_skills() {
     chassis.moveToPoint(48, 60, 3000);
 
     chassis.turnToHeading(-100, 1000);
-    chassis.moveToPoint(56, 61.5, 3000); // back up into top right corner
+    chassis.moveToPoint(56, 61.5, 3000, {}, false); // back up into top right corner
 
     // clamp off
+    clamp_off;
 
     chassis.turnToPoint(24, -24, 3000);
     chassis.moveToPoint(24, -24, 3000);
@@ -333,6 +354,13 @@ void ladyBrownUpdate() {
         wallStakePIDOutput = confine(wallStakePIDOutput, -wallStakeMaxSpeed, wallStakeMaxSpeed);
     }
     wallStakeMotor.move_velocity(-wallStakePIDOutput);
+
+    if (wallStakeCycle == 2) {
+        wallStakePiston.set_value(true);
+    }
+    else {
+        wallStakePiston.set_value(false);
+    }
 
     // pros::lcd::print(3, "lb err %f", error);
     // pros::lcd::print(4, "lb tar %f,", target);
