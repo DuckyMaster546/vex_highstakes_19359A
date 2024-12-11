@@ -7,7 +7,7 @@ pros::ADIDigitalOut intakeLift{'B'};
 pros::ADIDigitalOut doinker{'C'};
 pros::ADIDigitalOut wallStakePiston{'D'};
 pros::Motor wallStakeMotor(21);
-pros::Motor frontIntake(16);
+pros::Motor frontIntake(-16);
 pros::Motor conveyorLift(15);
 pros::Imu inertialSensor(4);
 
@@ -430,14 +430,14 @@ void opcontrol()
             conveyorLift.move_velocity(0);
         };
 
-        if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN))
+        if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_LEFT))
         {
             wallStakeCycle = 0;
             controller.print(0, 0, "REST ");
 
             wallStakeMotor.move_absolute(wallStakePositions[wallStakeCycle] * 900.f / 360.f, 200);
         }
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT))
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN))
         {
             wallStakeCycle++;
             wallStakeCycle = wallStakeCycle % (sizeof(wallStakePositions)/sizeof(wallStakePositions[0]));
