@@ -130,6 +130,74 @@ void initialize()
         } });
 };
 
+void ladybrownInit() {
+    wallStakeMotor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+    wallStakeMotor.tare_position();
+    wallStakeRotation.reset();
+    wallStakeRotation.set_data_rate(5);
+}
+
+int confine(int a, int min, int max) {
+    return (
+        a < min ? min : (
+            a > max ? max : a
+        )
+    );
+};
+
+void ladyBrownUpdate() {
+    switch (wallStakeCycle)
+    {
+        case 3:
+            wallStakePIDTarget = 80;
+            break;
+
+        default:
+            wallStakePIDTarget = wallStakePositions[wallStakeCycle];
+            break;
+    }
+
+    // int current = wallStakeMotor.get_position() * 360 / 900; // using motor built-in motor
+    wallStakePIDCurrent = wallStakeRotation.get_position() / 100.0;
+    if (wallStakePIDCurrent > 180) {
+        wallStakePIDCurrent -= 360;
+    }
+
+    wallStakeMaxSpeed = wallStakeMaxSpeeds[wallStakeCycle];
+    if (wallStakeCycle == 2 && wallStakeCurrentPosition < 65) {
+        wallStakeMaxSpeed = 0;
+    }
+    wallStakeMinError = wallStakeMinErrors[wallStakeCycle];
+
+    error = wallStakePIDTarget - wallStakePIDCurrent;
+
+    if (abs(error) <= wallStakeMinError) {
+        error /= 2;
+        if (wallStakeCycle == 0) {
+            wallStakePosReachedZero = true;
+            wallStakeMotorHomeStartTime = pros::millis();
+        }
+    }
+
+    wallStakePIDOutput = wallStakePID.update(error);
+    if (wallStakeMaxSpeed != 0) {
+        wallStakePIDOutput = confine(wallStakePIDOutput, -wallStakeMaxSpeed, wallStakeMaxSpeed);
+    }
+    wallStakeMotor.move_velocity(-wallStakePIDOutput);
+
+    if (wallStakeCycle == 2) {
+        wallStakePiston.set_value(true);
+    }
+    else {
+        wallStakePiston.set_value(false);
+    }
+
+    // pros::lcd::print(3, "lb err %f", error);
+    // pros::lcd::print(4, "lb tar %f,", target);
+    // pros::lcd::print(5, "lb cur %f", current);
+    // pros::lcd::print(6, "lb pid %f", wallStakePIDOutput);
+}
+
 void disabled() {};
 
 void competition_initialize() {};
@@ -137,9 +205,27 @@ void competition_initialize() {};
 #define clamp_on clamp.set_value(true);
 #define clamp_off clamp.set_value(false);
 
+#define ladybrown_down wallStakeCycle = 0;
+#define ladybrown_ready wallStakeCycle = 1;
+#define ladybrown_up wallStakeCycle = 2;
+#define ladybrown_middle wallStakeCycle = 3;
+
+pros::Task* auton_ladybrown_task_ptr = nullptr;
+
 void auton_init()
 {
     chassis.calibrate();
+
+    ladybrownInit();
+    pros::Task auton_ladybrown_task([&]()
+                           {
+        while (true) {
+            ladyBrownUpdate();
+            // delay to save resources
+            pros::delay(1);
+        } });
+
+    auton_ladybrown_task_ptr = &auton_ladybrown_task;
 };
 
 auto dir_ccw = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
@@ -171,6 +257,8 @@ void runIntake(int8_t direction) {
 }
 
 void auton_skills() {
+    ladybrown_middle;
+    pros::delay(500);
     runIntake(1);
     pros::delay(2000);
 
@@ -188,29 +276,33 @@ void auton_skills() {
     chassis.moveToPoint(-24, -24, 3000);
     chassis.turnToHeading(135, 1000);
 
-    chassis.moveToPose(0, -48, 90, 3000);
-    chassis.moveToPose(24, -48, 90, 3000); //move to ring on right bottom
-
-    chassis.moveToPoint(0, -48, 3000, {.forwards=false, .maxSpeed=60});
+    chassis.moveToPose(0, -40, 115, 3000);
     chassis.turnToHeading(180, 1000);
-    chassis.moveToPoint(0, -52, 3000, {}, false);
+    chassis.moveToPoint(0, -56, 2000);
 
-    //ladybrown
+    chassis.turnToPoint(24, -48, 1000);
 
-    chassis.turnToPoint(-24, -44, 1000);
+    chassis.moveToPoint(24, -48, 3000); //move to ring on right bottom
+
+    //ladybrown maybe?
+
+    chassis.turnToPoint(-24, -48, 1000);
 
     //intake on
-    chassis.moveToPoint(-24, -44, 3000);
+    chassis.moveToPoint(-24, -48, 3000);
 
     chassis.turnToHeading(-90, 1000);
-    chassis.moveToPose(-60, -48, -90, 3000);
+    chassis.moveToPoint(-60, -48, 3000);
     chassis.turnToPoint(-48, -60, 3000);
-    chassis.moveToPoint(-48, -60, 3000);
-    chassis.turnToHeading(90, 1000);
-    chassis.moveToPose(-54, -60, 90, 3000, {.forwards=false}); // move to bottom left corner
-    chassis.turnToHeading(60, 1000, {}, false);
+    chassis.moveToPoint(-54, -54, 3000, {}, false);
+    pros::delay(500);
+    chassis.turnToHeading(45, 1000);
+    chassis.moveToPoint(-60, -60, 3000, {.forwards=false}); // move backwards
+
+    chassis.turnToHeading(45, 1000);
 
     clamp_off;
+    ladybrown_down;
 
     chassis.moveToPose(-36, -36, 45, 3000);
     chassis.moveToPoint(0, 0, 3000); // move to center
@@ -311,61 +403,11 @@ void drive_init() {
     clamp.set_value(false);
     doinker.set_value(false);
     intakeLift.set_value(false);
-    wallStakeMotor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
-    wallStakeMotor.tare_position();
-    wallStakeRotation.reset();
-    wallStakeRotation.set_data_rate(5);
-}
+    ladybrownInit();
 
-int confine(int a, int min, int max) {
-    return (
-        a < min ? min : (
-            a > max ? max : a
-        )
-    );
-};
-
-void ladyBrownUpdate() {
-    wallStakePIDTarget = wallStakePositions[wallStakeCycle];
-    // int current = wallStakeMotor.get_position() * 360 / 900; // using motor built-in motor
-    wallStakePIDCurrent = wallStakeRotation.get_position() / 100.0;
-    if (wallStakePIDCurrent > 180) {
-        wallStakePIDCurrent -= 360;
+    if (auton_ladybrown_task_ptr != nullptr) {
+        (*auton_ladybrown_task_ptr).suspend();
     }
-
-    wallStakeMaxSpeed = wallStakeMaxSpeeds[wallStakeCycle];
-    if (wallStakeCycle == 2 && wallStakeCurrentPosition < 65) {
-        wallStakeMaxSpeed = 0;
-    }
-    wallStakeMinError = wallStakeMinErrors[wallStakeCycle];
-
-    error = wallStakePIDTarget - wallStakePIDCurrent;
-
-    if (abs(error) <= wallStakeMinError) {
-        error /= 2;
-        if (wallStakeCycle == 0) {
-            wallStakePosReachedZero = true;
-            wallStakeMotorHomeStartTime = pros::millis();
-        }
-    }
-
-    wallStakePIDOutput = wallStakePID.update(error);
-    if (wallStakeMaxSpeed != 0) {
-        wallStakePIDOutput = confine(wallStakePIDOutput, -wallStakeMaxSpeed, wallStakeMaxSpeed);
-    }
-    wallStakeMotor.move_velocity(-wallStakePIDOutput);
-
-    if (wallStakeCycle == 2) {
-        wallStakePiston.set_value(true);
-    }
-    else {
-        wallStakePiston.set_value(false);
-    }
-
-    // pros::lcd::print(3, "lb err %f", error);
-    // pros::lcd::print(4, "lb tar %f,", target);
-    // pros::lcd::print(5, "lb cur %f", current);
-    // pros::lcd::print(6, "lb pid %f", wallStakePIDOutput);
 }
 
 void opcontrol()
