@@ -109,24 +109,45 @@ lemlib::Chassis chassis(drivetrain,         // drivetrain settings
                         sensors             // odometry sensors
 );
 
+#define screen_width 480
+#define screen_height 272
+
 void initialize()
 {
-    pros::lcd::initialize(); // initialize brain screen
     // print position to brain screen
     pros::Task screen_task([&]()
                            {
         while (true) {
             // print robot location to the brain screen
-            pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
-            pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
-            pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading
+            // pros::lcd::print(0, "X: %f, Y: %f, Theta: %f", chassis.getPose().x, chassis.getPose().y);
+            // pros::lcd::print(1, "Theta: %f", chassis.getPose().theta); // heading
 
-            pros::lcd::print(3, "wscur: %f", wallStakePIDCurrent);
-            pros::lcd::print(4, "wstar: %f", wallStakePIDTarget);
-            pros::lcd::print(5, "wserr: %f", wallStakePIDError);
-            pros::lcd::print(6, "wspid: %f", wallStakePIDOutput);
+            // pros::lcd::print(2, "wscur: %f", wallStakePIDCurrent);
+            // pros::lcd::print(3, "wstar: %f", wallStakePIDTarget);
+            // pros::lcd::print(4, "wserr: %f", wallStakePIDError);
+            // pros::lcd::print(5, "wspid: %f", wallStakePIDOutput);
+
+            pros::screen::erase_rect(0, 0, screen_width, screen_height);
+            pros::screen::set_pen(pros::Color::green);
+            pros::screen::fill_rect(0, 0, screen_width, screen_height);
+
+            //mouth
+            pros::screen::set_pen(pros::Color::black);
+            pros::screen::fill_circle(177 + 127/2, 39 + 127/2, 127/2);
+            pros::screen::set_pen(pros::Color::green);
+            pros::screen::fill_circle(128 + 225/2, -98 + 225/2, 225/2);
+
+            //eyes
+            pros::screen::set_pen(pros::Color::white);
+            pros::screen::fill_circle(248 + 40/2, 69 + 40/2, 40/2);
+            pros::screen::fill_circle(197 + 40/2, 69 + 40/2, 40/2);
+            //pupils
+            pros::screen::set_pen(pros::Color::black);
+            pros::screen::fill_circle(258 + 14/2, 82 + 14/2, 14/2);
+            pros::screen::fill_circle(212 + 14/2, 82 + 14/2, 14/2);
+
             // delay to save resources
-            pros::delay(20);
+            pros::delay(1);
         } });
 };
 
@@ -257,16 +278,16 @@ void runIntake(int8_t direction) {
 }
 
 void auton_skills() {
+    chassis.setPose(-60, 0, 90);
+
     ladybrown_middle;
     pros::delay(500);
     runIntake(1);
     pros::delay(2000);
 
-    chassis.setPose(-60, 0, 90);
     chassis.moveToPoint(-48, 0, 3000);
     chassis.turnToHeading(0, 1000);
-    chassis.moveToPose(-48, -17, 0, 3000, {.forwards=false});
-    chassis.moveToPose(-48, -18, 0, 500, {.forwards=false}, false);
+    chassis.moveToPose(-48, -18, 0, 3000, {.forwards=false}, false);
 
     clamp_on;
 
@@ -274,26 +295,45 @@ void auton_skills() {
     chassis.turnToPoint(-24, -24, 1000, {}, false);
 
     chassis.moveToPoint(-24, -24, 3000);
-    chassis.turnToHeading(135, 1000);
-
-    chassis.moveToPose(0, -40, 115, 3000);
     chassis.turnToHeading(180, 1000);
-    chassis.moveToPoint(0, -56, 2000);
 
-    chassis.turnToPoint(24, -48, 1000);
+    chassis.moveToPose(-24, -48, 180, 3000);
+    chassis.turnToPoint(0, -60, 1000);
+    chassis.moveToPose(0, -60, 90, 2000);
 
-    chassis.moveToPoint(24, -48, 3000); //move to ring on right bottom
+    chassis.turnToPoint(26, -48, 1000);
+
+    ladybrown_ready;
+
+    chassis.moveToPoint(26, -48, 3000); //move to ring on right bottom
 
     //ladybrown maybe?
 
-    chassis.turnToPoint(-24, -48, 1000);
+    chassis.turnToPoint(-8, -48, 1000);
 
     //intake on
-    chassis.moveToPoint(-24, -48, 3000);
+    chassis.moveToPoint(-8, -48, 3000);
 
+    chassis.turnToHeading(180, 1000, {}, false);
+
+    pros::delay(500);
+
+    ladybrown_up;
+
+    pros::delay(4000);
+
+    chassis.moveToPose(0, -58, 180, 1000);
+    chassis.moveToPoint(0, -48, 1000, {.forwards=false});
     chassis.turnToHeading(-90, 1000);
-    chassis.moveToPoint(-60, -48, 3000);
+
+    // corner time
+    chassis.moveToPoint(-48, -48, 3000, {}, false);
+    pros::delay(500);
+    chassis.moveToPoint(-40, -48, 3000, {}, false);
+    chassis.moveToPoint(-60, -48, 3000, {}, false);
+    pros::delay(500);
     chassis.turnToPoint(-48, -60, 3000);
+    chassis.moveToPoint(-51, -57, 3000, {}, false);
     chassis.moveToPoint(-54, -54, 3000, {}, false);
     pros::delay(500);
     chassis.turnToHeading(45, 1000);
