@@ -278,6 +278,7 @@ void runIntake(int8_t direction) {
 }
 
 void auton_skills() {
+    // quadrant BL
     chassis.setPose(-60, 0, 90);
 
     ladybrown_middle;
@@ -292,132 +293,94 @@ void auton_skills() {
     clamp_on;
 
     chassis.moveToPose(-48, -24, 0, 700, {.forwards=false}, false);
-    chassis.turnToPoint(-24, -24, 1000, {}, false);
+    chassis.turnToPoint(-24, -24, 2000, {}, false);
 
-    chassis.moveToPoint(-24, -24, 3000);
+    chassis.moveToPoint(-32, -23, 4000);
+    chassis.moveToPoint(-24, -23, 2000, {.maxSpeed=70}, false);
+    pros::delay(1000);
     chassis.turnToHeading(180, 1000);
 
     chassis.moveToPose(-24, -48, 180, 3000);
     chassis.turnToPoint(0, -60, 1000);
-    chassis.moveToPose(0, -60, 90, 2000);
-
-    chassis.turnToPoint(26, -48, 1000);
-
-    ladybrown_ready;
-
-    chassis.moveToPoint(26, -48, 3000); //move to ring on right bottom
-
-    //ladybrown maybe?
-
-    chassis.turnToPoint(-8, -48, 1000);
-
-    //intake on
-    chassis.moveToPoint(-8, -48, 3000);
-
-    chassis.turnToHeading(180, 1000, {}, false);
+    chassis.moveToPose(0, -60, 90, 3000, {}, false);
 
     pros::delay(500);
 
-    ladybrown_up;
-
-    pros::delay(4000);
-
-    chassis.moveToPose(0, -58, 180, 1000);
-    chassis.moveToPoint(0, -48, 1000, {.forwards=false});
+    chassis.moveToPoint(-24, -46, 1000, {.forwards=false});
     chassis.turnToHeading(-90, 1000);
 
     // corner time
-    chassis.moveToPoint(-48, -48, 3000, {}, false);
-    pros::delay(500);
-    chassis.moveToPoint(-40, -48, 3000, {}, false);
-    chassis.moveToPoint(-60, -48, 3000, {}, false);
-    pros::delay(500);
+    chassis.moveToPoint(-43, -46, 3000, {}, false);
+    pros::delay(1500);
+    chassis.moveToPoint(-57, -46, 3000, {}, false);
+    pros::delay(1000);
     chassis.turnToPoint(-48, -60, 3000);
     chassis.moveToPoint(-51, -57, 3000, {}, false);
     chassis.moveToPoint(-54, -54, 3000, {}, false);
-    pros::delay(500);
+    pros::delay(1000);
     chassis.turnToHeading(45, 1000);
     chassis.moveToPoint(-60, -60, 3000, {.forwards=false}); // move backwards
-
-    chassis.turnToHeading(45, 1000);
 
     clamp_off;
     ladybrown_down;
 
-    chassis.moveToPose(-36, -36, 45, 3000);
-    chassis.moveToPoint(0, 0, 3000); // move to center
-    chassis.turnToHeading(-45, 1000);
+    chassis.moveToPose(-48, -48, 45, 3000);
+    chassis.turnToHeading(180, 1000, {}, false);
 
-    return;
+    chassis.setPose(-52, -52, -180);
 
-    chassis.moveToPoint(-24, 24, 3000);
+    // quadrant TL
+    chassis.moveToPoint(-48, 8, 3000, {.forwards=false});
+    chassis.moveToPose(-48, 18, 180, 3000, {.forwards=false, .maxSpeed=70}, false);
 
-    chassis.turnToHeading(0, 1000);
-
-    chassis.moveToPoint(-24, 12, 3000, {.forwards=false});
-
-    chassis.turnToPoint(0, 0, 1000);
-
-    chassis.moveToPoint(-38.5, 18.5, 2000, {.forwards=false}, false);
-
-    // clamp
     clamp_on;
-    // intake on (it was already on but just for reference)
+    ladybrown_middle;
+
+    chassis.moveToPoint(-48, 24, 3000, {.forwards=false}, false);
+
     runIntake(1);
 
     chassis.turnToPoint(-24, 24, 1000);
+    chassis.moveToPoint(-24, 24, 3000);
 
+    ladybrown_down;
+
+    chassis.turnToPoint(0, 0, 1000);
+    chassis.moveToPose(0, 0, 135, 3000);
+
+    chassis.turnToHeading(-45, 1000);
     chassis.moveToPoint(-24, 24, 1000);
-
     chassis.turnToPoint(-24, 48, 1000);
-    chassis.moveToPoint(-24, 48, 3000);
+    chassis.moveToPoint(-24, 48, 2000);
 
+    // corner time
     chassis.turnToPoint(-48, 48, 1000);
+    chassis.moveToPoint(-48, 48, 2000);
+    pros::delay(500);
+
     chassis.moveToPoint(-60, 48, 2000);
     chassis.turnToPoint(-48, 60, 1000);
-    chassis.moveToPoint(-48, 60, 1000);
+    chassis.moveToPoint(-51, 57, 3000);
 
-    chassis.turnToHeading(100, 1000);
+    chassis.moveToPoint(-54, 54, 2000);
+    chassis.turnToHeading(135, 1000);
+    chassis.moveToPoint(-60, 60, 2000, {.forwards=false});
 
-    chassis.moveToPose(-54, 61, 100, 2000, {.forwards=false}, false);
-
-    // clamp off
     clamp_off;
 
-    chassis.turnToPoint(0, 60, 1000);
-    chassis.moveToPoint(0, 60, 1000);
-    chassis.turnToHeading(180, 1000);
-    chassis.moveToPoint(0, 62, 1000);
-    chassis.moveToPoint(0, 37, 1000);
+    chassis.moveToPoint(-60, 60, 2000, {.forwards=false});
 
-    chassis.turnToPoint(48, 0, 1000);
-    chassis.moveToPoint(38, 8, 1000);
-    chassis.turnToPoint(24, 24, 1000);
-    chassis.moveToPoint(24, 24, 1000);
-    chassis.turnToPoint(24, 48, 1000);
-    chassis.moveToPoint(24, 48, 2000);
-    chassis.turnToPoint(48, 48, 2000);
-    chassis.moveToPoint(60, 48, 2000);
+    chassis.moveToPose(24, -24, 135, 3000, {}, false); // ring below and to right of middle
+    pros::delay(300);
 
-    chassis.turnToPoint(48, 60, 1000);
+    runIntake(0);
 
-    chassis.moveToPoint(48, 60, 3000);
+    chassis.turnToHeading(-135, 2000);
+    chassis.moveToPose(40, -4, -120, 3000);
 
-    chassis.turnToHeading(-100, 1000);
-    chassis.moveToPoint(56, 61.5, 3000, {}, false); // back up into top right corner
+    clamp_on;
 
-    // clamp off
-    clamp_off;
-
-    chassis.turnToPoint(24, -24, 3000);
-    chassis.moveToPoint(24, -24, 3000);
-
-    chassis.turnToHeading(-135, 1000);
-    chassis.moveToPoint(48, 0, 3000, {.forwards=false});
-    chassis.turnToHeading(-90, 1000);
-    chassis.moveToPoint(60, 0, 3000, {.forwards=false});
-
-    chassis.turnToHeading(180, 1000);
+    runIntake(1);
 }
 
 void auton_testing() {
