@@ -1,5 +1,6 @@
 #include "lemlib/api.hpp"
 #include "main.h"
+// #include "brain_screen_images.hpp"
 
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::ADIDigitalOut clamp{'A'};
@@ -16,11 +17,11 @@ pros::Rotation horizontal_encoder(17);
 pros::Rotation vertical_encoder(14);
 pros::Rotation wallStakeRotation(2);
 
-lemlib::PID wallStakePID(1.7, 0, 70, 0, false);
+lemlib::PID wallStakePID(2.8, 0, 150, 0, false);
 
 // double wallStakePositions[] = {0, 45}; // for tuning PID
-float wallStakePositions[] = {0, 18, 135}; // actual positions
-int wallStakeMaxSpeeds[] = {40, 0, 75};
+float wallStakePositions[] = {0, 20, 130}; // actual positions
+int wallStakeMaxSpeeds[] = {80, 0, 80};
 // int wallStakeMaxSpeeds[] = {0, 0, 0};
 float wallStakeMinErrors[] = {0, 0, 0};
 float wallStakeMinError = 8;
@@ -30,6 +31,7 @@ int wallStakeMaxSpeed = 100;
 bool wallStakePosReachedZero = false;
 int wallStakeMotorHomeStartTime = 0;
 int wallStakeMotorHomeMaxTime = 4000;
+float wallStakeSmallErrorMoveFactors[] = {0, 0.05, 0.1};
 
 float wallStakePIDError;
 float wallStakePIDCurrent;
@@ -155,7 +157,7 @@ void ladyBrownUpdate() {
 
     error = wallStakePIDTarget - wallStakePIDCurrent;
 
-    if (abs(error) <= wallStakeMinError) {
+    if (abs(error) <= wallStakeMinError && wallStakeMinError != 0) {
         error /= 2;
         if (wallStakeCycle == 0) {
             wallStakePosReachedZero = true;
@@ -167,7 +169,13 @@ void ladyBrownUpdate() {
     if (wallStakeMaxSpeed != 0) {
         wallStakePIDOutput = confine(wallStakePIDOutput, -wallStakeMaxSpeed, wallStakeMaxSpeed);
     }
-    wallStakeMotor.move_velocity(-wallStakePIDOutput);
+
+    int moveVel = -wallStakePIDOutput;
+    if (wallStakePosReachedZero) {
+        moveVel *= wallStakeSmallErrorMoveFactors[wallStakeCycle];
+    }
+
+    wallStakeMotor.move_velocity(moveVel);
 
     if (wallStakeCycle == 2) {
         wallStakePiston.set_value(true);
@@ -184,6 +192,7 @@ void ladyBrownUpdate() {
 
 void initialize()
 {
+    // drawMadFace();
     // print position to brain screen
     pros::Task screen_task([&]()
                            {
@@ -198,23 +207,23 @@ void initialize()
             // pros::lcd::print(5, "wspid: %f", wallStakePIDOutput);
 
             pros::screen::erase_rect(0, 0, screen_width, screen_height);
-            pros::screen::set_pen(pros::Color::green);
-            pros::screen::fill_rect(0, 0, screen_width, screen_height);
+            // pros::screen::set_pen(pros::Color::green);
+            // pros::screen::fill_rect(0, 0, screen_width, screen_height);
 
-            //mouth
-            pros::screen::set_pen(pros::Color::black);
-            pros::screen::fill_circle(177 + 127/2, 39 + 127/2, 127/2);
-            pros::screen::set_pen(pros::Color::green);
-            pros::screen::fill_circle(128 + 225/2, -98 + 225/2, 225/2);
+            // //mouth
+            // pros::screen::set_pen(pros::Color::black);
+            // pros::screen::fill_circle(177 + 127/2, 39 + 127/2, 127/2);
+            // pros::screen::set_pen(pros::Color::green);
+            // pros::screen::fill_circle(128 + 225/2, -98 + 225/2, 225/2);
 
-            //eyes
-            pros::screen::set_pen(pros::Color::white);
-            pros::screen::fill_circle(248 + 40/2, 69 + 40/2, 40/2);
-            pros::screen::fill_circle(197 + 40/2, 69 + 40/2, 40/2);
-            //pupils
-            pros::screen::set_pen(pros::Color::black);
-            pros::screen::fill_circle(258 + 14/2, 82 + 14/2, 14/2);
-            pros::screen::fill_circle(212 + 14/2, 82 + 14/2, 14/2);
+            // //eyes
+            // pros::screen::set_pen(pros::Color::white);
+            // pros::screen::fill_circle(248 + 40/2, 69 + 40/2, 40/2);
+            // pros::screen::fill_circle(197 + 40/2, 69 + 40/2, 40/2);
+            // //pupils
+            // pros::screen::set_pen(pros::Color::black);
+            // pros::screen::fill_circle(258 + 14/2, 82 + 14/2, 14/2);
+            // pros::screen::fill_circle(212 + 14/2, 82 + 14/2, 14/2);
 
             if (doLadyBrownInBG) ladyBrownUpdate();
 
@@ -273,7 +282,7 @@ void runIntake(int8_t direction) {
 
 
 void auton_skills() {
-    #define quad1 true
+    #define quad1 false
     #define quad2 true
     #define quad3_4 false
 
@@ -328,9 +337,9 @@ void auton_skills() {
         chassis.moveToPose(-48, -48, 45, 2000);
     }
 
-    chassis.turnToPoint(-48, 0, 1000, {}, false);
-    // chassis.setPose(-48, 0, 180); // delete this line after done testing quadrant TL
-    chassis.moveToPose(-48, 0, 180, 3300, {.forwards=false, .maxSpeed=80});
+    // chassis.turnToPoint(-48, 0, 1000, {}, false);
+    chassis.setPose(-48, 0, 180); // delete this line after done testing quadrant TL
+    // chassis.moveToPose(-48, 0, 180, 3300, {.forwards=false, .maxSpeed=80});
 
     if (quad2) {
         // quadrant TL
