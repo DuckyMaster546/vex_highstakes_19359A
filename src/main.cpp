@@ -300,7 +300,7 @@ void auton_blue_positive() {
     chassis.moveToPose(24, -48, 90, 300);
 
 
-    chassis.turnToHeading(180, 1100, {.maxSpeed=90});
+    chassis.turnToHeading(-180, 700, {.maxSpeed=90});
 
 
     chassis.moveToPoint(24, -30, 1000, {.forwards=false});
@@ -316,17 +316,14 @@ void auton_blue_positive() {
     intakeUp;
 
 
-    chassis.moveToPoint(36, -12, 700);
-    chassis.moveToPoint(48, 0, 2000, {.maxSpeed=70}, false);
+    chassis.moveToPoint(42, -6, 1100, {}, false);
+    // chassis.moveToPoint(-48, 0, 2000, {.maxSpeed=70}, false);
     intakeDown;
     pros::delay(200);
 
+    ladybrown_up;
 
-    chassis.moveToPoint(35, -13, 2000, {.forwards=false});
-
-
-    chassis.turnToHeading(90, 2000); // turn to ladder
-    chassis.moveToPose(6, -13, 90, 2000, {.forwards=false});
+    chassis.moveToPose(6, -13, -90, 2000, {.minSpeed=127});
 }
 
 void auton_blue_negative() {
@@ -387,7 +384,7 @@ void auton_red_positive() {
     chassis.moveToPose(-24, -48, -90, 300);
 
 
-    chassis.turnToHeading(180, 1100, {.maxSpeed=90});
+    chassis.turnToHeading(180, 700, {.maxSpeed=90});
 
 
     chassis.moveToPoint(-24, -30, 1000, {.forwards=false});
@@ -403,17 +400,14 @@ void auton_red_positive() {
     intakeUp;
 
 
-    chassis.moveToPoint(-36, -12, 700);
-    chassis.moveToPoint(-48, 0, 2000, {.maxSpeed=70}, false);
+    chassis.moveToPoint(-42, -6, 1100, {}, false);
+    // chassis.moveToPoint(-48, 0, 2000, {.maxSpeed=70}, false);
     intakeDown;
     pros::delay(200);
 
+    ladybrown_up;
 
-    chassis.moveToPoint(-35, -13, 2000, {.forwards=false});
-
-
-    chassis.turnToHeading(-90, 2000); // turn to ladder
-    chassis.moveToPose(-6, -13, -90, 2000, {.forwards=false});
+    chassis.moveToPose(-6, -13, 90, 2000, {.minSpeed=127});
 }
 
 void auton_red_negative() {
@@ -643,12 +637,17 @@ void auton_testing() {
 void autonomous()
 {
     auton_init();
-    // auton_tuning();
-    // auton_testing();
 
-    auton_red_positive();
+    auton_red_positive();    // 1 red+
+    // auton_red_negative();    // 2 red-
+    // auton_blue_positive();   // 3 blu+
+    // auton_blue_negative();   // 4 blu-
+    // auton_skills();          // 5 skills_
+    //                          // 6 - empty
+    // auton_tuning();          // 7 tune_
+    // auton_testing();         // 8 test_
 
-    // auton_skills();
+
 };
 
 void drive_init() {
