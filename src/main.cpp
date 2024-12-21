@@ -271,9 +271,90 @@ void auton_tuning() {
 };
 
 void auton_blue_positive() {
+    chassis.setPose(56, -62, 90);
+
+
+    chassis.moveToPose(22, -62, 90, 1900, {.forwards=false});
+    chassis.turnToPoint(0, -48, 700, {.forwards=false, .direction=dir_cw});
+
+
+    chassis.moveToPoint(4, -52, 1100, {.forwards=false, .maxSpeed=60});
+
+    chassis.turnToHeading(120, 300, {}, false);
+
+    clamp_on;
+    ladybrown_up;
+
+    pros::delay(200);
+
+    chassis.turnToHeading(90, 800);
+    runIntake(1);
+    chassis.moveToPose(24, -48, 90, 2000, {}, false); // first ring
+    pros::delay(200);
+
+    chassis.moveToPose(20, -48, 90, 300, {.forwards=false}, false); // first ring
+    pros::delay(400);
+    clamp_off;
+    pros::delay(100);
+
+    chassis.moveToPose(24, -48, 90, 300);
+
+
+    chassis.turnToHeading(180, 1100, {.maxSpeed=90});
+
+
+    chassis.moveToPoint(24, -30, 1000, {.forwards=false});
+    chassis.moveToPoint(24, -24, 600, {.forwards=false, .maxSpeed=70}, false);
+
+
+    clamp_on;
+
+
+    chassis.turnToHeading(40, 1000, {}, false);
+
+
+    intakeUp;
+
+
+    chassis.moveToPoint(36, -12, 700);
+    chassis.moveToPoint(48, 0, 2000, {.maxSpeed=70}, false);
+    intakeDown;
+    pros::delay(200);
+
+
+    chassis.moveToPoint(35, -13, 2000, {.forwards=false});
+
+
+    chassis.turnToHeading(90, 2000); // turn to ladder
+    chassis.moveToPose(6, -13, 90, 2000, {.forwards=false});
 }
 
 void auton_blue_negative() {
+    chassis.setPose(55, 42, 90);
+
+    chassis.turnToHeading(60, 1000, {.direction=dir_cw, .maxSpeed=70}); // face first stake
+
+    chassis.moveToPose(33, 29, 60, 3000, {.forwards=false, .maxSpeed=20}, false); // move small distance slower
+
+    clamp_on; // clamp first stake
+    ladybrown_middle;
+
+    pros::delay(250);
+
+    runIntake(1);
+
+    chassis.moveToPose(24, 24, 60, 1000, {.forwards=false, .maxSpeed=60});
+
+    chassis.turnToHeading(0, 1000, {}, false); // turn towards first ring stack
+    chassis.moveToPose(24, 48, 0, 1000); // move towards first ring stack
+
+    pros::delay(500);
+    runIntake(0);
+    chassis.moveToPose(24, 24, 0, 1000, {.forwards=false});
+    chassis.turnToPoint(48, 48, 2000);
+    chassis.moveToPose(12, 12, 45, 2000, {.forwards=false});
+
+    ladybrown_down;
 }
 
 void auton_red_positive() {
@@ -343,6 +424,7 @@ void auton_red_negative() {
     chassis.moveToPose(-33, 29, -60, 3000, {.forwards=false, .maxSpeed=20}, false); // move small distance slower
 
     clamp_on; // clamp first stake
+    ladybrown_middle;
 
     pros::delay(250);
 
@@ -358,6 +440,8 @@ void auton_red_negative() {
     chassis.moveToPose(-24, 24, 0, 1000, {.forwards=false});
     chassis.turnToPoint(-48, 48, 2000);
     chassis.moveToPose(-12, 12, -45, 2000, {.forwards=false});
+
+    ladybrown_down;
 }
 
 
