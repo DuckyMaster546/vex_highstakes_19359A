@@ -368,16 +368,16 @@ void auton_skills() {
 
     if (quad1) {
         // quadrant BL
-        chassis.setPose(-61.125, 0, 90);
+        chassis.setPose(-61.375, 0, 90); // black piece edge should be 3+1/4 inches away from wall (before it was 3.5 inches)
 
         ladybrown_middle;
-        pros::delay(500);
+        pros::delay(700);
         runIntake(1);
         pros::delay(800);
 
         chassis.moveToPoint(-48, 0, 3000);
-        chassis.turnToHeading(0, 1000);
-        chassis.moveToPose(-48, -18, 0, 1800, {.forwards=false});
+        chassis.turnToPoint(-48, 24, 1000);
+        chassis.moveToPose(-48, -20, 0, 1800, {.forwards=false, .maxSpeed=100});
 
         chassis.turnToHeading(0, 1000, {}, false);
 
@@ -418,18 +418,18 @@ void auton_skills() {
         clamp_off;
         ladybrown_down;
 
-        chassis.moveToPose(-48, -48, 45, 2000);
+        chassis.moveToPoint(-48, -48, 2000, {.maxSpeed=90}, false);
     }
 
-    // chassis.turnToPoint(-48, 0, 1000, {}, false);
-    chassis.setPose(-48, 0, 180); // delete this line after done testing quadrant TL
-    // chassis.moveToPose(-48, 0, 180, 3300, {.forwards=false, .maxSpeed=80});
+    chassis.turnToHeading(-180, 1000, {.maxSpeed=90}, false);
+    // chassis.setPose(-48, -48, 180);
+    chassis.moveToPoint(-48, 0, 3300, {.forwards=false, .maxSpeed=80});
 
     if (quad2) {
         // quadrant TL
         chassis.turnToHeading(180, 500);
         chassis.moveToPoint(-48, 8, 1000, {.forwards=false, .maxSpeed=70});
-        chassis.moveToPose(-48, 22, 180, 1000, {.forwards=false, .maxSpeed=70});
+        chassis.moveToPose(-48, 22, 180, 1000, {.forwards=false, .maxSpeed=70}, false);
 
         chassis.turnToHeading(180, 1000, {}, false);
 
@@ -506,9 +506,8 @@ void auton_skills() {
 
         chassis.turnToHeading(-180, 1000);
 
-        chassis.moveToPose(48, -6, 180, 1000, {.forwards=false, .maxSpeed=70});
-
-        chassis.turnToHeading(180, 1000, {}, false);
+        chassis.moveToPose(48, -6, -180, 1000, {.forwards=false, .maxSpeed=70});
+        chassis.moveToPose(47.65, -5.65, -180, 1000, {.forwards=false, .maxSpeed=70}, false);
 
         clamp_on;
         ladybrown_middle;
@@ -529,6 +528,10 @@ void auton_skills() {
         chassis.moveToPoint(24, 48, 3000);
         pros::delay(700);
 
+        chassis.moveToPose(0, 60, -90, 4000);
+        pros::delay(700);
+        chassis.moveToPose(24, 48, -90, 4000, {.forwards=false});
+
         chassis.turnToHeading(90, 2000);
         chassis.moveToPoint(48, 48, 3000);
         pros::delay(300);
@@ -542,7 +545,7 @@ void auton_skills() {
         chassis.moveToPoint(54, 54, 1000, {.forwards=false});
 
         chassis.turnToHeading(-135, 1000);
-        chassis.moveToPoint(63, 63, 1000);
+        chassis.moveToPoint(63, 63, 1000, {.forwards=false});
 
         clamp_off;
     }
