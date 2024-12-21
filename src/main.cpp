@@ -244,12 +244,19 @@ void competition_initialize() {};
 #define ladybrown_up wallStakeCycle = 2;
 #define ladybrown_middle wallStakeCycle = 3;
 
-pros::Task* auton_ladybrown_task_ptr = nullptr;
+void runIntake(int8_t direction) {
+    frontIntake.move_velocity(600 * direction);
+    conveyorLift.move_velocity(-600 * direction);
+}
+
+#define intakeDown intakeLift.set_value(true);
+#define intakeUp intakeLift.set_value(false);
 
 void auton_init()
 {
     chassis.calibrate();
     ladybrownInit();
+    intakeDown;
 };
 
 auto dir_ccw = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
@@ -263,21 +270,94 @@ void auton_tuning() {
     chassis.moveToPoint(0, 0, 3000);
 };
 
-void auton_red_positive() {
-}
-
-void auton_red_negative() {
-}
-
 void auton_blue_positive() {
 }
 
 void auton_blue_negative() {
 }
 
-void runIntake(int8_t direction) {
-    frontIntake.move_velocity(600 * direction);
-    conveyorLift.move_velocity(-600 * direction);
+void auton_red_positive() {
+    chassis.setPose(-56, -62, -90);
+
+
+    chassis.moveToPose(-21, -62, -90, 3000, {.forwards=false});
+    chassis.turnToPoint(0, -48, 3000, {.forwards=false, .direction=dir_ccw});
+
+
+    chassis.moveToPoint(-5.25, -53, 2000, {.forwards=false});
+
+    chassis.turnToHeading(-120, 500, {}, false);
+
+    clamp_on;
+    ladybrown_up;
+
+
+    pros::delay(200);
+
+
+    chassis.turnToHeading(-90, 3000);
+    runIntake(1);
+    chassis.moveToPose(-24, -48, -90, 3000, {}, false); // first ring
+    pros::delay(200);
+
+
+    chassis.moveToPose(-20, -48, -90, 3000, {.forwards=false}, false); // first ring
+    clamp_off;
+    chassis.moveToPose(-24, -48, -90, 3000); // first ring
+
+
+    chassis.turnToHeading(180, 3000, {.maxSpeed=90});
+
+
+    chassis.moveToPoint(-24, -30, 3000, {.forwards=false});
+    chassis.moveToPoint(-24, -24, 3000, {.forwards=false, .maxSpeed=70}, false);
+
+
+    clamp_on;
+
+
+    chassis.turnToHeading(-40, 3000, {}, false);
+
+
+    intakeUp;
+
+
+    chassis.moveToPoint(-36, -12, 3000);
+    chassis.moveToPoint(-48, 0, 3000, {.maxSpeed=70}, false);
+    intakeDown;
+    pros::delay(200);
+
+
+    chassis.moveToPoint(-35, -13, 3000, {.forwards=false});
+
+
+    chassis.turnToHeading(-90, 3000); // turn to ladder
+    chassis.moveToPose(-10, -13, -90, 3000, {.forwards=false});
+}
+
+void auton_red_negative() {
+    chassis.setPose(-55, 42, -90);
+
+    chassis.turnToHeading(-60, 1000, {.direction=dir_cw, .maxSpeed=70}); // face first stake
+
+    chassis.moveToPose(-33, 29, -60, 3000, {.forwards=false, .maxSpeed=20}, false); // move small distance slower
+
+    clamp_on; // clamp first stake
+
+    pros::delay(250);
+
+    runIntake(1);
+
+    chassis.moveToPose(-24, 24, -60, 1000, {.forwards=false, .maxSpeed=60});
+
+    chassis.turnToHeading(0, 1000, {}, false); // turn towards first ring stack
+    chassis.moveToPose(-24, 48, 0, 1000); // move towards first ring stack
+
+    pros::delay(500);
+    runIntake(0);
+    chassis.moveToPose(-24, 24, 0, 1000, {.forwards=false});
+    chassis.turnToPoint(-48, 48, 2000);
+    chassis.moveToPose(-12, 12, -45, 2000, {.forwards=false});
 }
 
 
@@ -471,11 +551,9 @@ void autonomous()
     // auton_tuning();
     // auton_testing();
 
-    // auton_red_positive(chassis);
-    // auton_red_negative(chassis);
-    // auton_blue_positive(chassis);
-    // auton_blue_negative(chassis);
-    auton_skills();
+    auton_red_positive();
+
+    // auton_skills();
 };
 
 void drive_init() {
