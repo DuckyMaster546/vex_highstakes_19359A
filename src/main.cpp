@@ -192,21 +192,23 @@ void ladyBrownUpdate() {
 
 void initialize()
 {
+    chassis.calibrate();
     // drawMadFace();
     // print position to brain screen
+
+    pros::lcd::initialize();
+
     pros::Task screen_task([&]()
                            {
         while (true) {
-            // print robot location to the brain screen
-            // pros::lcd::print(0, "X: %f, Y: %f, Theta: %f", chassis.getPose().x, chassis.getPose().y);
-            // pros::lcd::print(1, "Theta: %f", chassis.getPose().theta); // heading
+            // // print robot location to the brain screen
+            // pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
+            // pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
+            // pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading
+            // // log position telemetry
+            // lemlib::telemetrySink()->info("Chassis pose: {}", chassis.getPose());
 
-            // pros::lcd::print(2, "wscur: %f", wallStakePIDCurrent);
-            // pros::lcd::print(3, "wstar: %f", wallStakePIDTarget);
-            // pros::lcd::print(4, "wserr: %f", wallStakePIDError);
-            // pros::lcd::print(5, "wspid: %f", wallStakePIDOutput);
-
-            pros::screen::erase_rect(0, 0, screen_width, screen_height);
+            // pros::screen::erase_rect(0, 0, screen_width, screen_height);
             // pros::screen::set_pen(pros::Color::green);
             // pros::screen::fill_rect(0, 0, screen_width, screen_height);
 
@@ -254,7 +256,6 @@ void runIntake(int8_t direction) {
 
 void auton_init()
 {
-    chassis.calibrate();
     ladybrownInit();
     intakeDown;
 };
@@ -263,7 +264,6 @@ auto dir_ccw = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
 auto dir_cw = lemlib::AngularDirection::CW_CLOCKWISE;
 
 void auton_tuning() {
-    chassis.calibrate();
     chassis.setPose(0, 0, 0);
     chassis.moveToPoint(0, 2 * 24, 3000);
     chassis.turnToHeading(180, 3000);
@@ -638,11 +638,11 @@ void autonomous()
 {
     auton_init();
 
-    // auton_red_positive();    // 1 red+
+    auton_red_positive();    // 1 red+
     // auton_red_negative();    // 2 red-
     // auton_blue_positive();   // 3 blu+
     // auton_blue_negative();   // 4 blu-
-    auton_skills();          // 5 skills_
+    // auton_skills();          // 5 skills_
     //                          // 6 - empty
     // auton_tuning();          // 7 tune_
     // auton_testing();         // 8 test_
