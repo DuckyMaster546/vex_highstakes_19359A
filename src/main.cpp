@@ -362,9 +362,9 @@ void auton_red_negative() {
 
 
 void auton_skills() {
-    #define quad1 false
+    #define quad1 true
     #define quad2 true
-    #define quad3_4 false
+    #define quad3_4 true
 
     if (quad1) {
         // quadrant BL
@@ -377,7 +377,9 @@ void auton_skills() {
 
         chassis.moveToPoint(-48, 0, 3000);
         chassis.turnToHeading(0, 1000);
-        chassis.moveToPose(-48, -18, 0, 1800, {.forwards=false}, false);
+        chassis.moveToPose(-48, -18, 0, 1800, {.forwards=false});
+
+        chassis.turnToHeading(0, 1000, {}, false);
 
         clamp_on;
 
@@ -411,6 +413,8 @@ void auton_skills() {
         chassis.turnToHeading(45, 900);
         chassis.moveToPoint(-60, -60, 1000, {.forwards=false}); // move backwards
 
+        chassis.turnToHeading(45, 1000, {}, false);
+
         clamp_off;
         ladybrown_down;
 
@@ -425,7 +429,9 @@ void auton_skills() {
         // quadrant TL
         chassis.turnToHeading(180, 500);
         chassis.moveToPoint(-48, 8, 1000, {.forwards=false, .maxSpeed=70});
-        chassis.moveToPose(-48, 22, 180, 1000, {.forwards=false, .maxSpeed=70}, false);
+        chassis.moveToPose(-48, 22, 180, 1000, {.forwards=false, .maxSpeed=70});
+
+        chassis.turnToHeading(180, 1000, {}, false);
 
         pros::delay(300);
 
@@ -500,7 +506,9 @@ void auton_skills() {
 
         chassis.turnToHeading(-180, 1000);
 
-        chassis.moveToPose(48, -6, 180, 1000, {.forwards=false, .maxSpeed=70}, false);
+        chassis.moveToPose(48, -6, 180, 1000, {.forwards=false, .maxSpeed=70});
+
+        chassis.turnToHeading(180, 1000, {}, false);
 
         clamp_on;
         ladybrown_middle;
@@ -551,9 +559,9 @@ void autonomous()
     // auton_tuning();
     // auton_testing();
 
-    auton_red_positive();
+    // auton_red_positive();
 
-    // auton_skills();
+    auton_skills();
 };
 
 void drive_init() {
