@@ -249,6 +249,12 @@ void runIntake(int8_t direction) {
     conveyorLift.move_velocity(-600 * direction);
 }
 
+void preventIntakeJam(int duration = 100) {
+    runIntake(-1); // backwards to prevent jamming
+    pros::delay(100);
+    runIntake(1);
+}
+
 #define intakeDown intakeLift.set_value(true);
 #define intakeUp intakeLift.set_value(false);
 
@@ -388,17 +394,20 @@ void auton_skills() {
 
         chassis.moveToPoint(-32, -24, 4000);
         chassis.moveToPoint(-24, -24, 900, {.maxSpeed=70}, false);
-        pros::delay(1000);
+        pros::delay(1000); // wait to intake
+        preventIntakeJam();
         chassis.turnToHeading(180, 600);
 
         chassis.moveToPose(-24, -48, 180, 1600, {}, false);
-        pros::delay(600);
+        pros::delay(600); // wait to intake
+        preventIntakeJam();
         chassis.turnToPoint(0, -60, 700);
         chassis.moveToPose(0, -60, 90, 3000, {}, false);
 
         pros::delay(600);
 
-        chassis.moveToPoint(-24, -46, 1000, {.forwards=false});
+        chassis.moveToPoint(-24, -46, 1000, {.forwards=false}, false);
+        preventIntakeJam();
         chassis.turnToHeading(-90, 1000);
 
         // corner time
@@ -408,6 +417,7 @@ void auton_skills() {
         pros::delay(1000);
         chassis.turnToPoint(-48, -60, 1000);
         chassis.moveToPoint(-51, -57, 900, {}, false);
+        preventIntakeJam();
         chassis.moveToPoint(-54, -54, 700, {}, false);
         pros::delay(700);
         chassis.turnToHeading(45, 900);
