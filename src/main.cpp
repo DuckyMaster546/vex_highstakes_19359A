@@ -280,59 +280,59 @@ void auton_red_positive() {
     chassis.setPose(-56, -62, -90);
 
 
-    chassis.moveToPose(-21, -62, -90, 3000, {.forwards=false});
-    chassis.turnToPoint(0, -48, 3000, {.forwards=false, .direction=dir_ccw});
+    chassis.moveToPose(-22, -62, -90, 1900, {.forwards=false});
+    chassis.turnToPoint(0, -48, 700, {.forwards=false, .direction=dir_ccw});
 
 
-    chassis.moveToPoint(-5.25, -53, 2000, {.forwards=false});
+    chassis.moveToPoint(-4, -52, 1100, {.forwards=false, .maxSpeed=60});
 
-    chassis.turnToHeading(-120, 500, {}, false);
+    chassis.turnToHeading(-120, 300, {}, false);
 
     clamp_on;
     ladybrown_up;
 
-
     pros::delay(200);
 
-
-    chassis.turnToHeading(-90, 3000);
+    chassis.turnToHeading(-90, 800);
     runIntake(1);
-    chassis.moveToPose(-24, -48, -90, 3000, {}, false); // first ring
+    chassis.moveToPose(-24, -48, -90, 2000, {}, false); // first ring
     pros::delay(200);
 
-
-    chassis.moveToPose(-20, -48, -90, 3000, {.forwards=false}, false); // first ring
+    chassis.moveToPose(-20, -48, -90, 300, {.forwards=false}, false); // first ring
+    pros::delay(400);
     clamp_off;
-    chassis.moveToPose(-24, -48, -90, 3000); // first ring
+    pros::delay(100);
+
+    chassis.moveToPose(-24, -48, -90, 300);
 
 
-    chassis.turnToHeading(180, 3000, {.maxSpeed=90});
+    chassis.turnToHeading(180, 1100, {.maxSpeed=90});
 
 
-    chassis.moveToPoint(-24, -30, 3000, {.forwards=false});
-    chassis.moveToPoint(-24, -24, 3000, {.forwards=false, .maxSpeed=70}, false);
+    chassis.moveToPoint(-24, -30, 1000, {.forwards=false});
+    chassis.moveToPoint(-24, -24, 600, {.forwards=false, .maxSpeed=70}, false);
 
 
     clamp_on;
 
 
-    chassis.turnToHeading(-40, 3000, {}, false);
+    chassis.turnToHeading(-40, 1000, {}, false);
 
 
     intakeUp;
 
 
-    chassis.moveToPoint(-36, -12, 3000);
-    chassis.moveToPoint(-48, 0, 3000, {.maxSpeed=70}, false);
+    chassis.moveToPoint(-36, -12, 700);
+    chassis.moveToPoint(-48, 0, 2000, {.maxSpeed=70}, false);
     intakeDown;
     pros::delay(200);
 
 
-    chassis.moveToPoint(-35, -13, 3000, {.forwards=false});
+    chassis.moveToPoint(-35, -13, 2000, {.forwards=false});
 
 
-    chassis.turnToHeading(-90, 3000); // turn to ladder
-    chassis.moveToPose(-10, -13, -90, 3000, {.forwards=false});
+    chassis.turnToHeading(-90, 2000); // turn to ladder
+    chassis.moveToPose(-6, -13, -90, 2000, {.forwards=false});
 }
 
 void auton_red_negative() {
@@ -562,9 +562,9 @@ void autonomous()
     // auton_tuning();
     // auton_testing();
 
-    // auton_red_positive();
+    auton_red_positive();
 
-    auton_skills();
+    // auton_skills();
 };
 
 void drive_init() {
