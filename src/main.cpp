@@ -442,7 +442,7 @@ void auton_red_negative() {
 void auton_skills() {
     #define quad1 true
     #define quad2 true
-    #define quad3_4 true
+    #define quad3_4 false
 
     if (quad1) {
         // quadrant BL
@@ -499,7 +499,7 @@ void auton_skills() {
         chassis.moveToPoint(-48, -48, 2000, {.maxSpeed=90}, false);
     }
 
-    chassis.turnToHeading(-180, 1000, {.maxSpeed=90}, false);
+    chassis.turnToHeading(179, 1000, {.maxSpeed=90}, false);
     // chassis.setPose(-48, -48, 180);
     chassis.moveToPoint(-48, 0, 3300, {.forwards=false, .maxSpeed=80});
 
@@ -507,7 +507,7 @@ void auton_skills() {
         // quadrant TL
         chassis.turnToHeading(180, 500);
         chassis.moveToPoint(-48, 8, 1000, {.forwards=false, .maxSpeed=70});
-        chassis.moveToPose(-48, 22, 180, 1000, {.forwards=false, .maxSpeed=70}, false);
+        chassis.moveToPose(-48, 23, 180, 1000, {.forwards=false, .maxSpeed=70}, false);
 
         chassis.turnToHeading(180, 1000, {}, false);
 
@@ -566,9 +566,9 @@ void auton_skills() {
         clamp_off;
         ladybrown_down;
 
-        chassis.moveToPose(-48, 48, 135, 2000, {});
+        // chassis.moveToPose(-48, 48, 135, 2000, {});
 
-        chassis.moveToPose(0, 0, 135, 3000, {}, false); // ring below and to right of middle
+        // chassis.moveToPose(0, 0, 135, 3000, {}, false); // ring below and to right of middle
     }
 
     // chassis.setPose(0, 0, 135); // delete after done testing quad3_4
@@ -638,11 +638,11 @@ void autonomous()
 {
     auton_init();
 
-    auton_red_positive();    // 1 red+
+    // auton_red_positive();    // 1 red+
     // auton_red_negative();    // 2 red-
     // auton_blue_positive();   // 3 blu+
     // auton_blue_negative();   // 4 blu-
-    // auton_skills();          // 5 skills_
+    auton_skills();          // 5 skills_
     //                          // 6 - empty
     // auton_tuning();          // 7 tune_
     // auton_testing();         // 8 test_
