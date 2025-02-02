@@ -149,6 +149,20 @@ void runIntake(int8_t direction) {
     conveyorLift.move_velocity(-600 * direction);
 }
 
+#define INTAKE_FRONT 1
+#define INTAKE_CONVEYOR 2
+
+void runIntakeSolo(int8_t direction, int8_t which) {
+    if (which == INTAKE_FRONT) {
+        frontIntake.move_velocity(600 * direction);
+        conveyorLift.move_velocity(0);
+    }
+    else if (which == INTAKE_CONVEYOR) {
+        frontIntake.move_velocity(0);
+        conveyorLift.move_velocity(-600 * direction);
+    }
+}
+
 #define intakeDown intakeLift.set_value(true);
 #define intakeUp intakeLift.set_value(false);
 
