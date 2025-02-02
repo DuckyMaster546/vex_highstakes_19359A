@@ -7,18 +7,21 @@ pros::adi::DigitalOut clamp{'A'};
 pros::adi::DigitalOut intakeLift{'B'};
 pros::adi::DigitalOut doinker{'C'};
 pros::adi::DigitalOut wallStakePiston{'D'};
-pros::Motor wallStakeMotor(16);
-pros::Motor frontIntake(12);
-pros::Motor conveyorLift(11);
-pros::Imu inertialSensor(4);
+pros::Motor wallStakeMotor(6);
+pros::Motor frontIntake(9);
+pros::Motor conveyorLift(10);
+pros::Imu inertialSensor(7);
 
 // rotation sensors
 pros::Rotation horizontal_encoder(17);
 pros::Rotation vertical_encoder(14);
-pros::Rotation wallStakeRotation(3);
+pros::Rotation wallStakeRotation(8);
+
+pros::Optical intakeOpticalSensor(11);
+pros::Distance intakeDistanceSensor(12);
 
 int currentStage = 0;  // Start at first stage
-int wallStakePositions[] = {253, 245, 237, 100, 24};
+int wallStakePositions[] = {270, 248, 235, 130, 24};
 const int wallStakePosCount = sizeof(wallStakePositions) / sizeof(wallStakePositions[0]);
 double wallStakePCoeff = 0.7;
 int targetPosition;
@@ -40,40 +43,40 @@ lemlib::TrackingWheel vertical_tracking_wheel(&vertical_encoder, lemlib::Omniwhe
 // drivetrain settings
 lemlib::Drivetrain drivetrain(&left_motor_group,          // left motor group
                               &right_motor_group,         // right motor group
-                              12.0 + (6.5 / 16.0),        // inch track width
-                              lemlib::Omniwheel::NEW_275, // using new 2.75" omnis
+                              11.375,        // inch track width
+                              lemlib::Omniwheel::NEW_325, // using new 2.75" omnis
                               450,                        // drivetrain rpm is 450
                               2                           // horizontal drift is 2 (for now)
 );
 
-lemlib::OdomSensors sensors(&vertical_tracking_wheel,   // vertical tracking wheel 1
+lemlib::OdomSensors sensors(nullptr,   // vertical tracking wheel 1
                             nullptr,                    // vertical tracking wheel 2, set to nullptr as we don't have a second one
-                            &horizontal_tracking_wheel, // horizontal tracking wheel 1
+                            nullptr, // horizontal tracking wheel 1
                             nullptr,                    // horizontal tracking wheel 2, set to nullptr as we don't have a second one
-                            nullptr             // inertial sensor
+                            &inertialSensor             // inertial sensor
 );
 
-lemlib::ControllerSettings lateral_controller(8,  // proportional gain (kP)
-                                              0,   // integral gain (kI)
-                                              8,   // derivative gain (kD)
-                                              3,   // anti windup
-                                              1,   // small error range, in inches
-                                              100, // small error range timeout, in milliseconds
-                                              3,   // large error range, in inches
-                                              500, // large error range timeout, in milliseconds
-                                              20   // maximum acceleration (slew)
+lemlib::ControllerSettings lateral_controller(8, // proportional gain (kP)
+                                              0, // integral gain (kI)
+                                              0, // derivative gain (kD)
+                                              0, // anti windup
+                                              0, // small error range, in inches
+                                              0, // small error range timeout, in milliseconds
+                                              0, // large error range, in inches
+                                              0, // large error range timeout, in milliseconds
+                                              0 // maximum acceleration (slew)
 );
 
 // angular PID controller
-lemlib::ControllerSettings angular_controller(7.5,   // proportional gain (kP)
+lemlib::ControllerSettings angular_controller(5,   // proportional gain (kP)
                                               0,   // integral gain (kI)
-                                              78,  // derivative gain (kD)
-                                              1.277 * 1.5,   // anti windup
-                                              1,   // small error range, in degrees
+                                              39,  // derivative gain (kD)
+                                              3, // anti windup
+                                              1, // small error range, in inches
                                               100, // small error range timeout, in milliseconds
-                                              3,   // large error range, in degrees
+                                              3, // large error range, in inches
                                               500, // large error range timeout, in milliseconds
-                                              20   // maximum acceleration (slew)
+                                              0 // maximum acceleration (slew)
 );
 
 lemlib::Chassis chassis(drivetrain,         // drivetrain settings
@@ -82,6 +85,7 @@ lemlib::Chassis chassis(drivetrain,         // drivetrain settings
                         sensors             // odometry sensors
 );
 
+double err = 0;
 
 void wallStakeLoop() {
     targetPosition = wallStakePositions[currentStage];
@@ -95,32 +99,17 @@ void wallStakeLoop() {
     // Apply motor power
     wallStakeMotor.move(velocity);
 
-    pros::screen::print(pros::text_format_e_t::E_TEXT_LARGE, 0, "                   ");
-    pros::screen::print(pros::text_format_e_t::E_TEXT_LARGE, 0, "error %f", error);
+    err = error;
 };
 
-void initialize()
-{
-    chassis.calibrate();
-    // drawMadFace();
-    // print position to brain screen
-    wallStakeMotor.set_brake_mode(pros::motor_brake_mode_e::E_MOTOR_BRAKE_HOLD);
-
-    pros::lcd::initialize();
-};
-
-void disabled() {};
-
-void competition_initialize() {};
-
-#pragma region auton_quick_types
+#pragma region quick_type
 
 #define clamp_on clamp.set_value(true);
 #define clamp_off clamp.set_value(false);
 
-void runIntake(int8_t direction) {
-    frontIntake.move_velocity(600 * direction);
-    conveyorLift.move_velocity(-600 * direction);
+void runIntake(float direction) {
+    frontIntake.move_velocity(200 * direction);
+    conveyorLift.move_velocity(-200 * direction);
 }
 
 #define INTAKE_FRONT 1
@@ -143,7 +132,97 @@ void runIntakeSolo(int8_t direction, int8_t which) {
 auto dir_ccw = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
 auto dir_cw = lemlib::AngularDirection::CW_CLOCKWISE;
 
-#pragma endregion auton_quick_types
+#pragma endregion quick_type
+
+bool opp_is_blue = true; //!<-- CHANGE ON UPLOAD
+int oppHueRange[2];
+
+const int8_t INTAKE_RUNNING=0, INTAKE_FLICK_WAIT_DISTANCE=1, INTAKE_FLICK_AFTER_DISTANCE=2, INTAKE_FLICK_BACKWARDS=3;
+int8_t intakeColorSortState;
+uint32_t intakeLastChangeTime;
+
+bool intakeOppDetected() {
+    return (intakeOpticalSensor.get_hue() > oppHueRange[0]) && (intakeOpticalSensor.get_hue() < oppHueRange[1]);
+}
+
+double distprt = 0;
+
+void intakeColorSortLoop() {
+    double hue = intakeOpticalSensor.get_hue();
+    double brightness = intakeOpticalSensor.get_brightness();
+    double distance = intakeDistanceSensor.get();
+
+    pros::screen::print(pros::text_format_e_t::E_TEXT_LARGE, 0, "dist %f", distprt);
+
+    switch (intakeColorSortState) {
+        case INTAKE_RUNNING:
+            runIntake(0.8);
+            if (intakeOppDetected()) {
+                intakeColorSortState = INTAKE_FLICK_WAIT_DISTANCE;
+                intakeLastChangeTime = pros::millis();
+            }
+            break;
+        case INTAKE_FLICK_WAIT_DISTANCE:
+            runIntake(1);
+            distprt = distance;
+            if (distance < 130) { //! <-- distance at which the ring turns around the top
+                intakeColorSortState = INTAKE_FLICK_AFTER_DISTANCE;
+                intakeLastChangeTime = pros::millis();
+            }
+            break;
+        case INTAKE_FLICK_AFTER_DISTANCE:
+            runIntake(1);
+            if (pros::millis() - intakeLastChangeTime >= 50) { //! <-- delay (ms) for waiting to start moving backwards
+                intakeColorSortState = INTAKE_FLICK_BACKWARDS;
+                intakeLastChangeTime = pros::millis();
+            }
+            break;
+        case INTAKE_FLICK_BACKWARDS:
+            runIntake(-0.5);
+             if (pros::millis() - intakeLastChangeTime >= 300) { //! <-- amount of time (ms) it moves backwards for
+                intakeColorSortState = INTAKE_RUNNING;
+                intakeLastChangeTime = pros::millis();
+            }
+            break;
+        default:
+            runIntake(1);
+            break;
+    }
+}
+
+//-------------
+
+void initialize() {
+    if (opp_is_blue) {
+        oppHueRange[0] = 200;
+        oppHueRange[1] = 230;
+    } else {
+        oppHueRange[0] = 355;
+        oppHueRange[1] = 40;
+    }
+    pros::lcd::initialize(); // initialize brain screen
+    chassis.calibrate(); // calibrate sensors
+    wallStakeMotor.set_brake_mode(pros::motor_brake_mode_e::E_MOTOR_BRAKE_HOLD);
+    // print position to brain screen
+    pros::Task screen_task([&]() {
+        while (true) {
+            // print robot location to the brain screen
+            pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
+            pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
+            pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading;
+            pros::lcd::print(3, "ldbrwn err %f", err); // wall stake error
+            pros::lcd::print(4, "opp ring %d h %f", intakeOppDetected(), intakeOpticalSensor.get_hue());
+            pros::lcd::print(5, "s %f", intakeOpticalSensor.get_saturation());
+            pros::lcd::print(6, "v %f", intakeOpticalSensor.get_brightness());
+
+            pros::delay(1);
+        }
+    });
+}
+
+void disabled() {};
+
+void competition_initialize() {};
 
 void auton_init()
 {
@@ -151,10 +230,22 @@ void auton_init()
     intakeDown;
 };
 
+void auton_pid_tuning_angular() {
+    chassis.setPose(0, 0, 0);
+    chassis.turnToHeading(90, 100000000);
+}
+
+void auton_pid_tuning_lateral() {
+    chassis.setPose(0, 0, 0);
+    chassis.moveToPoint(0, 48, 10000);
+}
+
 void autonomous()
 {
+    auton_init();
 
-
+    // auton_pid_tuning_angular();
+    auton_pid_tuning_lateral();
 };
 
 void drive_init() {
@@ -185,18 +276,17 @@ void opcontrol()
             intakeLiftStatus = !intakeLiftStatus;
             intakeLift.set_value(intakeLiftStatus);
         }
-
+        if (!controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2)) {
+            intakeColorSortState = INTAKE_RUNNING;
+        }
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
         {
-            frontIntake.move_velocity(600);
-            conveyorLift.move_velocity(-600);
+            intakeColorSortLoop();
         }
         else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
-            frontIntake.move_velocity(-600);
-            conveyorLift.move_velocity(600);
+            runIntake(-1);
         } else {
-            frontIntake.move_velocity(0);
-            conveyorLift.move_velocity(0);
+            runIntake(0);
         };
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
