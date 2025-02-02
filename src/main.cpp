@@ -7,7 +7,7 @@ pros::adi::DigitalOut clamp{'A'};
 pros::adi::DigitalOut intakeLift{'B'};
 pros::adi::DigitalOut doinker{'C'};
 pros::adi::DigitalOut wallStakePiston{'D'};
-pros::Motor wallStakeMotor(21);
+pros::Motor wallStakeMotor(16);
 pros::Motor frontIntake(12);
 pros::Motor conveyorLift(11);
 pros::Imu inertialSensor(4);
@@ -15,11 +15,12 @@ pros::Imu inertialSensor(4);
 // rotation sensors
 pros::Rotation horizontal_encoder(17);
 pros::Rotation vertical_encoder(14);
-pros::Rotation wallStakeRotation(2);
+pros::Rotation wallStakeRotation(3);
 
-enum MovementStage { STAGE_1, STAGE_2, STAGE_3, STAGE_4 };
-MovementStage currentStage = STAGE_1;  // Start at first stage
-bool isMoving = false;  // Flag to check if movement is in progress
+int currentStage = 0;  // Start at first stage
+int wallStakePositions[] = {253, 245, 237, 100, 24};
+const int wallStakePosCount = sizeof(wallStakePositions) / sizeof(wallStakePositions[0]);
+double wallStakePCoeff = 0.7;
 int targetPosition;
 
 bool clampStatus = false;
@@ -49,7 +50,7 @@ lemlib::OdomSensors sensors(&vertical_tracking_wheel,   // vertical tracking whe
                             nullptr,                    // vertical tracking wheel 2, set to nullptr as we don't have a second one
                             &horizontal_tracking_wheel, // horizontal tracking wheel 1
                             nullptr,                    // horizontal tracking wheel 2, set to nullptr as we don't have a second one
-                            &inertialSensor             // inertial sensor
+                            nullptr             // inertial sensor
 );
 
 lemlib::ControllerSettings lateral_controller(8,  // proportional gain (kP)
@@ -82,42 +83,20 @@ lemlib::Chassis chassis(drivetrain,         // drivetrain settings
 );
 
 
-void runMovement() {
-        double kP = 0.85;
-        // Get current position from the rotational sensor
-        float angle_in_centidegrees = wallStakeRotation.get_angle();
-        float angle_in_degrees = angle_in_centidegrees / 100.0;
-        double current_position = angle_in_degrees;
-        // PID variables
-        double error = current_position - targetPosition;
-        double velocity = kP * error;
-        // Apply motor power
-        wallStakeMotor.move(velocity);
-};
+void wallStakeLoop() {
+    targetPosition = wallStakePositions[currentStage];
+    // Get current position from the rotational sensor
+    float angle_in_centidegrees = wallStakeRotation.get_angle();
+    float angle_in_degrees = angle_in_centidegrees / 100.0;
+    double current_position = angle_in_degrees;
+    // PID variables
+    double error = current_position - targetPosition;
+    double velocity = wallStakePCoeff * error;
+    // Apply motor power
+    wallStakeMotor.move(velocity);
 
-void updateMovement() {
-
-    if (isMoving) return;  // Ignore new requests if movement is still ongoing
-
-    isMoving = true;  // Set flag to indicate movement has started
-
-    switch (currentStage) {
-        case STAGE_1:
-            targetPosition = 100;  // Example position
-            break;
-        case STAGE_2:
-            targetPosition = 200;
-            break;
-        case STAGE_3:
-            targetPosition = 300;
-            break;
-        case STAGE_4:
-            targetPosition = 400;
-            break;
-    };
-    runMovement();  // Execute movement based on targetPosition
-    isMoving = false;  // Reset flag once movement completes
-
+    pros::screen::print(pros::text_format_e_t::E_TEXT_LARGE, 0, "                   ");
+    pros::screen::print(pros::text_format_e_t::E_TEXT_LARGE, 0, "error %f", error);
 };
 
 void initialize()
@@ -125,14 +104,9 @@ void initialize()
     chassis.calibrate();
     // drawMadFace();
     // print position to brain screen
+    wallStakeMotor.set_brake_mode(pros::motor_brake_mode_e::E_MOTOR_BRAKE_HOLD);
 
     pros::lcd::initialize();
-
-    pros::Task screen_task([&]()
-                           {
-        while (true) {
-            pros::delay(1);
-        } });
 };
 
 void disabled() {};
@@ -188,7 +162,7 @@ void drive_init() {
     clamp.set_value(false);
     doinker.set_value(false);
     intakeLift.set_value(false);
-    currentStage = STAGE_1;  // Start at first stage
+    currentStage = 0;  // Start at first stage
 }
 
 void opcontrol()
@@ -217,26 +191,20 @@ void opcontrol()
             frontIntake.move_velocity(600);
             conveyorLift.move_velocity(-600);
         }
-        else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2))
-        {
+        else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
             frontIntake.move_velocity(-600);
             conveyorLift.move_velocity(600);
-        }
-        else
-        {
+        } else {
             frontIntake.move_velocity(0);
             conveyorLift.move_velocity(0);
         };
 
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT) && !isMoving) {
-            currentStage = static_cast<MovementStage>((currentStage + 1) % 4); // Cycle through 4 stages
-            updateMovement();
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
+            currentStage = (currentStage + 1) % wallStakePosCount; // Cycle through 4 stages
         }
-        
+
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)) {
-            currentStage = STAGE_1;  // Instantly reset to first stage
-            isMoving = false;
-            updateMovement();
+            currentStage = 0;  // Instantly reset to first stage
         }
 
         // get left y and right y positions
@@ -247,6 +215,8 @@ void opcontrol()
         chassis.tank(leftY, rightY);
 
         // delay to save resources
+        wallStakeLoop();
+
         pros::delay(1);
     };
 }
