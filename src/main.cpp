@@ -21,9 +21,10 @@ pros::Optical intakeOpticalSensor(11);
 pros::Distance intakeDistanceSensor(12);
 
 int currentStage = 0;  // Start at first stage
-int wallStakePositions[] = {270, 248, 235, 130, 24};
+int wallStakePositions[] = {270, 222, 211, 115, 24};
 const int wallStakePosCount = sizeof(wallStakePositions) / sizeof(wallStakePositions[0]);
-double wallStakePCoeff = 0.7;
+double wallStakePCoeff = 2;
+double wallStakeDCoeff = 100;
 int targetPosition;
 
 bool clampStatus = false;
@@ -33,8 +34,8 @@ bool doinkerStatus = false;
 auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
 // motor groups
-pros::MotorGroup left_motor_group({-5, 6, -7}, drive_gearset);
-pros::MotorGroup right_motor_group({-8, 9, 10}, drive_gearset);
+pros::MotorGroup left_motor_group({-5, 3, -4}, drive_gearset);
+pros::MotorGroup right_motor_group({-21, 1, 2}, drive_gearset);
 
 // tracking wheels
 lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, lemlib::Omniwheel::NEW_2, 0);
@@ -86,6 +87,7 @@ lemlib::Chassis chassis(drivetrain,         // drivetrain settings
 );
 
 double err = 0;
+double previousPosition;
 
 void wallStakeLoop() {
     targetPosition = wallStakePositions[currentStage];
@@ -93,9 +95,13 @@ void wallStakeLoop() {
     float angle_in_centidegrees = wallStakeRotation.get_angle();
     float angle_in_degrees = angle_in_centidegrees / 100.0;
     double current_position = angle_in_degrees;
+    double derivative;
+    if (previousPosition != 0) {
+        derivative = current_position - previousPosition;
+    }
     // PID variables
     double error = current_position - targetPosition;
-    double velocity = wallStakePCoeff * error;
+    double velocity = wallStakePCoeff * error + wallStakeDCoeff * derivative;
     // Apply motor power
     wallStakeMotor.move(velocity);
 
@@ -281,7 +287,8 @@ void opcontrol()
         }
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
         {
-            intakeColorSortLoop();
+            // intakeColorSortLoop();
+            runIntake(1);
         }
         else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
             runIntake(-1);
