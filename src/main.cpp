@@ -13,15 +13,15 @@ pros::Motor conveyorLift(10);
 pros::Imu inertialSensor(7);
 
 // rotation sensors
-pros::Rotation horizontal_encoder(17);
-pros::Rotation vertical_encoder(14);
+pros::Rotation horizontal_encoder(-19);
+pros::Rotation vertical_encoder(20);
 pros::Rotation wallStakeRotation(8);
 
 pros::Optical intakeOpticalSensor(11);
 pros::Distance intakeDistanceSensor(12);
 
 int currentStage = 0;  // Start at first stage
-int wallStakePositions[] = {270, 222, 211, 115, 24};
+int wallStakePositions[] = {270, 222, 211, 115, 24, 170};
 const int wallStakePosCount = sizeof(wallStakePositions) / sizeof(wallStakePositions[0]);
 double wallStakePCoeff = 2;
 double wallStakeDCoeff = 100;
@@ -38,28 +38,28 @@ pros::MotorGroup left_motor_group({-5, 3, -4}, drive_gearset);
 pros::MotorGroup right_motor_group({-21, 1, 2}, drive_gearset);
 
 // tracking wheels
-lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, lemlib::Omniwheel::NEW_2, 0);
-lemlib::TrackingWheel vertical_tracking_wheel(&vertical_encoder, lemlib::Omniwheel::NEW_2, 0);
+lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, lemlib::Omniwheel::NEW_2, 1.0+5.0/8.0);
+lemlib::TrackingWheel vertical_tracking_wheel(&vertical_encoder, lemlib::Omniwheel::NEW_2, -9.0/16.0);
 
 // drivetrain settings
 lemlib::Drivetrain drivetrain(&left_motor_group,          // left motor group
                               &right_motor_group,         // right motor group
-                              11.375,        // inch track width
+                              12.5,        // inch track width
                               lemlib::Omniwheel::NEW_325, // using new 2.75" omnis
                               450,                        // drivetrain rpm is 450
                               2                           // horizontal drift is 2 (for now)
 );
 
-lemlib::OdomSensors sensors(nullptr,   // vertical tracking wheel 1
+lemlib::OdomSensors sensors(&vertical_tracking_wheel,   // vertical tracking wheel 1
                             nullptr,                    // vertical tracking wheel 2, set to nullptr as we don't have a second one
-                            nullptr, // horizontal tracking wheel 1
+                            &horizontal_tracking_wheel, // horizontal tracking wheel 1
                             nullptr,                    // horizontal tracking wheel 2, set to nullptr as we don't have a second one
                             &inertialSensor             // inertial sensor
 );
 
-lemlib::ControllerSettings lateral_controller(8, // proportional gain (kP)
+lemlib::ControllerSettings lateral_controller(7, // proportional gain (kP)
                                               0, // integral gain (kI)
-                                              0, // derivative gain (kD)
+                                              15, // derivative gain (kD)
                                               0, // anti windup
                                               0, // small error range, in inches
                                               0, // small error range timeout, in milliseconds
@@ -69,9 +69,9 @@ lemlib::ControllerSettings lateral_controller(8, // proportional gain (kP)
 );
 
 // angular PID controller
-lemlib::ControllerSettings angular_controller(5,   // proportional gain (kP)
-                                              0,   // integral gain (kI)
-                                              39,  // derivative gain (kD)
+lemlib::ControllerSettings angular_controller(2.7, // proportional gain (kP)
+                                              0, // integral gain (kI)
+                                              17.5, // derivative gain (kD)
                                               3, // anti windup
                                               1, // small error range, in inches
                                               100, // small error range timeout, in milliseconds
@@ -95,6 +95,7 @@ void wallStakeLoop() {
     float angle_in_centidegrees = wallStakeRotation.get_angle();
     float angle_in_degrees = angle_in_centidegrees / 100.0;
     double current_position = angle_in_degrees;
+    if (current_position > 340) current_position -= 360;
     double derivative;
     if (previousPosition != 0) {
         derivative = current_position - previousPosition;
@@ -217,9 +218,9 @@ void initialize() {
             pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
             pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading;
             pros::lcd::print(3, "ldbrwn err %f", err); // wall stake error
-            pros::lcd::print(4, "opp ring %d h %f", intakeOppDetected(), intakeOpticalSensor.get_hue());
-            pros::lcd::print(5, "s %f", intakeOpticalSensor.get_saturation());
-            pros::lcd::print(6, "v %f", intakeOpticalSensor.get_brightness());
+            pros::lcd::print(4, "ring %s h %f", intakeOppDetected()?"opp":"---", intakeOpticalSensor.get_hue());
+            pros::lcd::print(5, "Rotation Sensor Horizontal: %i", horizontal_encoder.get_position());
+            pros::lcd::print(6, "Rotation Sensor Vertical: %i", vertical_encoder.get_position());
 
             pros::delay(1);
         }
@@ -243,7 +244,7 @@ void auton_pid_tuning_angular() {
 
 void auton_pid_tuning_lateral() {
     chassis.setPose(0, 0, 0);
-    chassis.moveToPoint(0, 48, 10000);
+    chassis.moveToPoint(0, 24, 10000);
 }
 
 void autonomous()
@@ -255,7 +256,6 @@ void autonomous()
 };
 
 void drive_init() {
-    chassis.calibrate(false);
     clamp.set_value(false);
     doinker.set_value(false);
     intakeLift.set_value(false);
@@ -297,11 +297,19 @@ void opcontrol()
         };
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
-            currentStage = (currentStage + 1) % wallStakePosCount; // Cycle through 4 stages
+            currentStage = currentStage == 1 ? 2 : 1;
         }
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)) {
             currentStage = 0;  // Instantly reset to first stage
+        }
+
+         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT)) {
+            currentStage = 4;  // Instantly reset to first stage
+        }
+
+         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP)) {
+            currentStage = currentStage == 3 ? 5 : 3;
         }
 
         // get left y and right y positions
