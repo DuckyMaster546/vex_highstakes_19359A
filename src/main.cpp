@@ -4,9 +4,10 @@
 
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::adi::DigitalOut clamp{'A'};
-pros::adi::DigitalOut intakeLift{'B'};
-pros::adi::DigitalOut doinker{'C'};
-pros::adi::DigitalOut wallStakePiston{'D'};
+pros::adi::DigitalOut intakeLift{'D'};
+pros::adi::DigitalOut doinkerArm{'B'};
+pros::adi::DigitalOut doinkerClaw{'C'};
+pros::adi::DigitalOut wallStakePiston{'E'};
 pros::Motor wallStakeMotor(6);
 pros::Motor frontIntake(9);
 pros::Motor conveyorLift(10);
@@ -29,7 +30,9 @@ int targetPosition;
 
 bool clampStatus = false;
 bool intakeLiftStatus = false;
-bool doinkerStatus = false;
+bool doinkerArmStatus = false;
+bool doinkerClawStatus = false;
+
 
 auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
@@ -39,7 +42,7 @@ pros::MotorGroup right_motor_group({-21, 1, 2}, drive_gearset);
 
 // tracking wheels
 lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, lemlib::Omniwheel::NEW_2, 1.0+5.0/8.0);
-lemlib::TrackingWheel vertical_tracking_wheel(&vertical_encoder, lemlib::Omniwheel::NEW_2, -9.0/16.0);
+lemlib::TrackingWheel vertical_tracking_wheel(&vertical_encoder, lemlib::Omniwheel::NEW_2, 9.0/16.0);
 
 // drivetrain settings
 lemlib::Drivetrain drivetrain(&left_motor_group,          // left motor group
@@ -57,15 +60,15 @@ lemlib::OdomSensors sensors(&vertical_tracking_wheel,   // vertical tracking whe
                             &inertialSensor             // inertial sensor
 );
 
-lemlib::ControllerSettings lateral_controller(7, // proportional gain (kP)
+lemlib::ControllerSettings lateral_controller(9, // proportional gain (kP)
                                               0, // integral gain (kI)
-                                              15, // derivative gain (kD)
-                                              0, // anti windup
-                                              0, // small error range, in inches
-                                              0, // small error range timeout, in milliseconds
-                                              0, // large error range, in inches
-                                              0, // large error range timeout, in milliseconds
-                                              0 // maximum acceleration (slew)
+                                              20, // derivative gain (kD)
+                                              3, // anti windup
+                                              1, // small error range, in inches
+                                              100, // small error range timeout, in milliseconds
+                                              3, // large error range, in inches
+                                              500, // large error range timeout, in milliseconds
+                                              20 // maximum acceleration (slew)
 );
 
 // angular PID controller
@@ -113,6 +116,11 @@ void wallStakeLoop() {
 
 #define clamp_on clamp.set_value(true);
 #define clamp_off clamp.set_value(false);
+#define doinker_down doinkerArm.set_value(true);
+#define doinker_up doinkerArm.set_value(false);
+#define doinker_open doinkerClaw.set_value(false);
+#define doinker_close doinkerClaw.set_value(true);
+
 
 void runIntake(float direction) {
     frontIntake.move_velocity(200 * direction);
@@ -247,18 +255,64 @@ void auton_pid_tuning_lateral() {
     chassis.moveToPoint(0, 24, 10000);
 }
 
+void auton_red_positive() {
+    chassis.setPose(-55.125, -62.125, 90);
+    runIntake(0);
+
+    chassis.moveToPose(-12, -62, 90, 1000, {});
+    doinker_down;
+    chassis.turnToPoint(0, -48, 1000);
+    doinker_close;
+    chassis.turnToHeading(90, 2000);
+    chassis.moveToPose(-27, -62, 90, 2000, {.forwards=false});
+    doinker_open;
+    chassis.moveToPose(-35, -62, 90, 2000, {.forwards=false});
+    doinker_up;
+    chassis.turnToHeading(-90, 2000);
+    chassis.moveToPose(-12, -62, -90, 2000, {.forwards=false});
+    clamp_on;
+
+    chassis.turnToPoint(-24, -48, 700, {.direction=dir_ccw}, false);
+    runIntakeSolo(1, INTAKE_FRONT);
+    chassis.moveToPose(-24, -48, -45, 1500, {}, false); // first ring
+    runIntake(0);
+
+    chassis.turnToHeading(-180, 1000);
+
+    chassis.moveToPoint(-24, -30, 1000, {.forwards=false});
+    chassis.moveToPoint(-24, -24, 600, {.forwards=false, .maxSpeed=70}, false);
+
+    clamp_on;
+    pros::delay(100);
+
+    chassis.turnToHeading(-45, 1000, {}, false);
+
+    runIntake(1);
+
+    intakeUp;
+
+    chassis.moveToPoint(-42, -6, 1100, {}, false);
+    intakeDown;
+    pros::delay(300);
+    runIntakeSolo(1, INTAKE_CONVEYOR);
+
+    chassis.moveToPose(-12, -12, -90, 1000, {.forwards=false});
+}
+
 void autonomous()
 {
     auton_init();
-
     // auton_pid_tuning_angular();
-    auton_pid_tuning_lateral();
+    // auton_pid_tuning_lateral();
+
+    auton_red_positive();
 };
 
 void drive_init() {
     clamp.set_value(false);
-    doinker.set_value(false);
+    doinkerArm.set_value(false);
     intakeLift.set_value(false);
+    doinkerClaw.set_value(false);
     currentStage = 0;  // Start at first stage
 }
 
@@ -274,10 +328,13 @@ void opcontrol()
         }
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
-            doinkerStatus = !doinkerStatus;
-            doinker.set_value(doinkerStatus);
+            doinkerArmStatus = !doinkerArmStatus;
+            doinkerArm.set_value(doinkerArmStatus);
         }
-
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
+            doinkerClawStatus = !doinkerClawStatus;
+            doinkerClaw.set_value(doinkerClawStatus);
+        }
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
             intakeLiftStatus = !intakeLiftStatus;
             intakeLift.set_value(intakeLiftStatus);
@@ -325,3 +382,12 @@ void opcontrol()
         pros::delay(1);
     };
 }
+
+
+/*
+
+* note
+16.875
+9.875
+
+*/
