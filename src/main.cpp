@@ -141,8 +141,8 @@ void runIntakeSolo(int8_t direction, int8_t which) {
     }
 }
 
-#define intakeDown intakeLift.set_value(true);
-#define intakeUp intakeLift.set_value(false);
+#define intake_down intakeLift.set_value(true);
+#define intake_up intakeLift.set_value(false);
 
 auto dir_ccw = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
 auto dir_cw = lemlib::AngularDirection::CW_CLOCKWISE;
@@ -180,21 +180,21 @@ void intakeColorSortLoop() {
         case INTAKE_FLICK_WAIT_DISTANCE:
             runIntake(1);
             distprt = distance;
-            if (distance < 130) { //! <-- distance at which the ring turns around the top
+            if (distance < 130) { //* <-- distance at which the ring turns around the top
                 intakeColorSortState = INTAKE_FLICK_AFTER_DISTANCE;
                 intakeLastChangeTime = pros::millis();
             }
             break;
         case INTAKE_FLICK_AFTER_DISTANCE:
             runIntake(1);
-            if (pros::millis() - intakeLastChangeTime >= 50) { //! <-- delay (ms) for waiting to start moving backwards
+            if (pros::millis() - intakeLastChangeTime >= 50) { //* <-- delay (ms) for waiting to start moving backwards
                 intakeColorSortState = INTAKE_FLICK_BACKWARDS;
                 intakeLastChangeTime = pros::millis();
             }
             break;
         case INTAKE_FLICK_BACKWARDS:
             runIntake(-0.5);
-             if (pros::millis() - intakeLastChangeTime >= 300) { //! <-- amount of time (ms) it moves backwards for
+             if (pros::millis() - intakeLastChangeTime >= 300) { //* <-- amount of time (ms) it moves backwards for
                 intakeColorSortState = INTAKE_RUNNING;
                 intakeLastChangeTime = pros::millis();
             }
@@ -242,7 +242,7 @@ void competition_initialize() {};
 void auton_init()
 {
     // initiatlize ladybrown
-    intakeDown;
+    intake_down;
 };
 
 void auton_pid_tuning_angular() {
@@ -257,98 +257,58 @@ void auton_pid_tuning_lateral() {
 
 void auton_red_positive() {
     chassis.setPose(-55.125, -38, 90);
-    chassis.moveToPoint(-17.125, -38, 3000, {}, false);
-    // doinker_down;
-    pros::delay(800);
-    chassis.turnToHeading(100, 1000, {.direction=dir_cw}, false);
-    doinker_close;
-    chassis.turnToHeading(90, 1000, {.direction=dir_ccw});
-    chassis.moveToPoint(-23, -38, 3000, {.forwards=false}, false);
-    doinker_open;
-    chassis.moveToPoint(-38, -38, 3000, {.forwards=false});
-    chassis.turnToPoint(-24, -48, 1000, {}, false);
-    runIntake(1);
-    chassis.moveToPoint(-24, -48, 3000, {}, false);
-    pros::delay(500);
-    runIntake(0);
-    chassis.turnToHeading(180, 1000);
-    chassis.moveToPose(-24, -60, 180, 1000, {.maxSpeed=80});
-    chassis.turnToPoint(-10.375, -63.625, 1000);
-    chassis.moveToPose(-10.375, -63.625, 90, 3000, {.maxSpeed=80});
-    // above scored ladybrown tall wall stake
-    chassis.moveToPose(-24, -60, 105, 1000, {.forwards=false, .maxSpeed=80});
-    chassis.turnToHeading(180, 1000);
-    chassis.moveToPose(-24, -35, 180, 3000, {.forwards=false}, false);
-    clamp_on;
+    chassis.moveToPose(-25, -38, 90, 1400, {.minSpeed=70, .earlyExitRange=3}, false); // initial go
+    doinker_down;
     pros::delay(200);
+    chassis.turnToHeading(100, 1000, {}, false); // turn to face stake
+    chassis.moveToPoint(-17.5, -39, 1000, {}, false); // move to adjust
+    pros::delay(500);
+    doinker_close; // grab
+    pros::delay(200);
+    chassis.moveToPose(-12, -42, 160, 1000, {}, false); // prepare to drop stake
+    pros::delay(800);
+    doinker_open;
+    pros::delay(200);
+    // doinker_up;
+    // pros::delay(500);
+    chassis.turnToHeading(180, 1000);
+    chassis.moveToPose(-12, -36, 180, 2000, {.forwards=false});
+    doinker_up;
+    pros::delay(500);
+    // at this point, we have placed the first stake in position to clamp
+    chassis.turnToHeading(0, 1000);
+    chassis.moveToPose(-12, -60, 0, 3000, {.forwards=false, .minSpeed=80}, false);
+    clamp_on;
     runIntake(1);
     pros::delay(600);
     clamp_off;
-    chassis.moveToPose(-24, -24, 180, 1500, {.forwards=false});
-    chassis.turnToHeading(-45, 1000, {.direction=dir_cw}, false);
+    // at this point, we have scored on the first stake
+    return;
 
-    clamp_off;
+    chassis.turnToPoint(-24, -48, 1000);
+    chassis.moveToPoint(-24, -48, 1000, {}, false); // to ring stack
+    pros::delay(300);
+    chassis.turnToHeading(180, 1000, {.direction=dir_ccw});
 
-    // set ladybrown to low grab position
+    chassis.moveToPose(-24, -33, 180, 1000, {.forwards=false}, false);
+    clamp_on;
+    pros::delay(100);
+    chassis.moveToPose(-24, -24, 180, 1000, {.forwards=false});
+    chassis.turnToHeading(-45, 1000, {.direction=dir_cw});
 
     runIntake(1);
-    intakeUp;
-    chassis.moveToPoint(-43, -5, 1500, {}, false);
-    intakeDown;
+    intake_up;
+    chassis.moveToPose(-42, -6, -45, 2000, {}, false);
     pros::delay(300);
-    runIntakeSolo(1, INTAKE_CONVEYOR);
-    chassis.moveToPose(-48, 0, -45, 1000);
-    chassis.turnToHeading(-90, 1000);
-    chassis.moveToPose(-53.125, 0, -90, 1500);
+    intake_down;
+    chassis.turnToHeading(90, 1000, {.direction=dir_cw});
 
-    // set ladybrown to far forward position
+    chassis.moveToPose(-55, -6, 90, 1000, {.forwards=false});
+    chassis.turnToHeading(110, 1000);
+    chassis.moveToPose(-62, -4, 105, 1000, {.forwards=false});
 
-    chassis.moveToPose(-54, 0, -90, 500);
-    chassis.moveToPose(-34, 0, -90, 5000);
-
-    // ---
-
-    // runIntake(0);
-
-    // chassis.moveToPose(-12, -62.125, 90, 1000, {});
-    // doinker_down;
-    // chassis.turnToPoint(0, -48, 1000);
-    // doinker_close;
-    // chassis.turnToHeading(90, 2000);
-    // chassis.moveToPose(-27, -62.125, 90, 2000, {.forwards=false});
-    // doinker_open;
-    // chassis.moveToPose(-35, -62.125, 90, 2000, {.forwards=false});
-    // doinker_up;
-    // chassis.turnToHeading(-90, 2000);
-    // chassis.moveToPose(-12, -62.125, -90, 2000, {.forwards=false});
-    // clamp_on;
-
-    // chassis.turnToPoint(-24, -48, 700, {.direction=dir_ccw}, false);
-    // runIntakeSolo(1, INTAKE_FRONT);
-    // chassis.moveToPose(-24, -48, -45, 1500, {}, false); // first ring
-    // runIntake(0);
-
-    // chassis.turnToHeading(-180, 1000);
-
-    // chassis.moveToPoint(-24, -30, 1000, {.forwards=false});
-    // chassis.moveToPoint(-24, -24, 600, {.forwards=false, .maxSpeed=70}, false);
-
-    // clamp_on;
-    // pros::delay(100);
-
-    // chassis.turnToHeading(-45, 1000, {}, false);
-
-    // runIntake(1);
-
-    // intakeUp;
-
-    // chassis.moveToPoint(-42, -6, 1100, {}, false);
-    // intakeDown;
-    // pros::delay(300);
-    // runIntakeSolo(1, INTAKE_CONVEYOR);
-
-    // chassis.moveToPose(-12, -12, -90, 1000, {.forwards=false});
-}
+    chassis.moveToPose(-12, -12, 90, 5000, {.minSpeed=127});
+};
 
 void autonomous()
 {
@@ -441,6 +401,6 @@ void opcontrol()
 16.875
 9.875
 
-bot size for visualizer: w 14.5 h 16
+bot size for visualizer: w-14.5 h-16
 
 */
