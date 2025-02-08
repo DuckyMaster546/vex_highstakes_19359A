@@ -6,8 +6,8 @@ pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::adi::DigitalOut clamp{'A'};
 pros::adi::DigitalOut intakeLift{'D'};
 pros::adi::DigitalOut doinkerArm{'B'};
-pros::adi::DigitalOut doinkerClaw{'C'};
-pros::adi::DigitalOut wallStakePiston{'E'};
+pros::adi::DigitalOut doinkerClawClose{'E'};
+pros::adi::DigitalOut doinkerClawOpen{'C'};
 pros::Motor wallStakeMotor(6);
 pros::Motor frontIntake(9);
 pros::Motor conveyorLift(10);
@@ -21,12 +21,12 @@ pros::Rotation wallStakeRotation(8);
 pros::Optical intakeOpticalSensor(11);
 pros::Distance intakeDistanceSensor(12);
 
-int currentStage = 0;  // Start at first stage
+int wallStakeCurrentStage = 0;  // Start at first stage
 int wallStakePositions[] = {270, 222, 211, 115, 24, 170};
 const int wallStakePosCount = sizeof(wallStakePositions) / sizeof(wallStakePositions[0]);
 double wallStakePCoeff = 2;
 double wallStakeDCoeff = 100;
-int targetPosition;
+int wallStakeTargetPosition;
 
 bool clampStatus = false;
 bool intakeLiftStatus = false;
@@ -90,10 +90,10 @@ lemlib::Chassis chassis(drivetrain,         // drivetrain settings
 );
 
 double err = 0;
-double previousPosition;
+double previousPosition = 0;
 
 void wallStakeLoop() {
-    targetPosition = wallStakePositions[currentStage];
+    wallStakeTargetPosition = wallStakePositions[wallStakeCurrentStage];
     // Get current position from the rotational sensor
     float angle_in_centidegrees = wallStakeRotation.get_angle();
     float angle_in_degrees = angle_in_centidegrees / 100.0;
@@ -104,7 +104,7 @@ void wallStakeLoop() {
         derivative = current_position - previousPosition;
     }
     // PID variables
-    double error = current_position - targetPosition;
+    double error = current_position - wallStakeTargetPosition;
     double velocity = wallStakePCoeff * error + wallStakeDCoeff * derivative;
     // Apply motor power
     wallStakeMotor.move(velocity);
@@ -114,12 +114,17 @@ void wallStakeLoop() {
 
 #pragma region quick_type
 
+void doinkerClawSet(bool set) {
+    doinkerClawClose.set_value(set);
+    doinkerClawOpen.set_value(!set);
+}
+
 #define clamp_on clamp.set_value(true);
 #define clamp_off clamp.set_value(false);
 #define doinker_down doinkerArm.set_value(true);
 #define doinker_up doinkerArm.set_value(false);
-#define doinker_open doinkerClaw.set_value(false);
-#define doinker_close doinkerClaw.set_value(true);
+#define doinker_open doinkerClawSet(false);
+#define doinker_close doinkerClawSet(true);
 
 
 void runIntake(float direction) {
@@ -141,11 +146,23 @@ void runIntakeSolo(int8_t direction, int8_t which) {
     }
 }
 
-#define intake_down intakeLift.set_value(true);
-#define intake_up intakeLift.set_value(false);
+#define intake_down intakeLift.set_value(false);
+#define intake_up intakeLift.set_value(true);
 
 auto dir_ccw = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
 auto dir_cw = lemlib::AngularDirection::CW_CLOCKWISE;
+
+void ladybrownSetWait(int cycle = 0, uint32_t timeout = 3000, bool reset_velocity = true, uint32_t loopWaitTime = 1) {
+    wallStakeCurrentStage = cycle;
+    uint32_t start = pros::millis();
+    while ((pros::millis() - start) < timeout) {
+        wallStakeLoop();
+        pros::delay(loopWaitTime);
+    }
+    if (reset_velocity) {
+        wallStakeMotor.move(0);
+    }
+}
 
 #pragma endregion quick_type
 
@@ -243,6 +260,7 @@ void auton_init()
 {
     // initiatlize ladybrown
     intake_down;
+    doinkerClawSet(false);
 };
 
 void auton_pid_tuning_angular() {
@@ -257,55 +275,68 @@ void auton_pid_tuning_lateral() {
 
 void auton_red_positive() {
     chassis.setPose(-55.125, -38, 90);
-    chassis.moveToPose(-25, -38, 90, 1400, {.minSpeed=70, .earlyExitRange=3}, false); // initial go
+    chassis.moveToPose(-25, -38, 90, 1400, {}, false); // initial go
+    chassis.turnToPoint(-17.5, -39, 300); // turn to face stake
     doinker_down;
-    pros::delay(200);
-    chassis.turnToHeading(100, 1000, {}, false); // turn to face stake
-    chassis.moveToPoint(-17.5, -39, 1000, {}, false); // move to adjust
-    pros::delay(500);
+    chassis.moveToPoint(-17.5, -39, 700, {}, false); // move to adjust
     doinker_close; // grab
     pros::delay(200);
-    chassis.moveToPose(-12, -42, 160, 1000, {}, false); // prepare to drop stake
-    pros::delay(800);
+    chassis.moveToPoint(-12, -39.8, 700); // move so doesn't hit rings
+    chassis.turnToHeading(160, 700, {}, false); // prepare to drop stake
+
+    pros::delay(100);
     doinker_open;
     pros::delay(200);
-    // doinker_up;
-    // pros::delay(500);
-    chassis.turnToHeading(180, 1000);
-    chassis.moveToPose(-12, -36, 180, 2000, {.forwards=false});
+
+    chassis.turnToPoint(-12, -72, 400, {}, false);
     doinker_up;
-    pros::delay(500);
+    chassis.moveToPose(-12, -36, 180, 900, {.forwards=false});
     // at this point, we have placed the first stake in position to clamp
-    chassis.turnToHeading(0, 1000);
-    chassis.moveToPose(-12, -60, 0, 3000, {.forwards=false, .minSpeed=80}, false);
+    chassis.turnToPoint(-12, 0, 900);
+    chassis.moveToPoint(-12, -58, 700, {.forwards=false}, false);
+    pros::delay(100);
     clamp_on;
     runIntake(1);
+    // we have clamped the first stake and are about to score
+
+    chassis.turnToPoint(-24, -48, 500);
+    pros::delay(400);
+    runIntakeSolo(1, INTAKE_FRONT);
+    chassis.moveToPoint(-24, -48, 900); // to ring stack
+    pros::delay(350);
+    clamp_off;
+    runIntake(1);
+    chassis.turnToHeading(180, 600, {.direction=dir_ccw});
+
+    pros::delay(300);
+    runIntakeSolo(1, INTAKE_FRONT);
+
+    chassis.moveToPose(-24, -30, 180, 1200, {.forwards=false}, false);
+    pros::delay(200);
+    clamp_on;
+    // we have clamped the second stake and are about to score
+    chassis.moveToPose(-24, -24, 180, 800, {.forwards=false, .maxSpeed=80});
+    pros::delay(100);
+    runIntake(1);
+    chassis.turnToHeading(-45, 800, {.direction=dir_cw});
     pros::delay(600);
     clamp_off;
-    // at this point, we have scored on the first stake
-    return;
 
-    chassis.turnToPoint(-24, -48, 1000);
-    chassis.moveToPoint(-24, -48, 1000, {}, false); // to ring stack
-    pros::delay(300);
-    chassis.turnToHeading(180, 1000, {.direction=dir_ccw});
-
-    chassis.moveToPose(-24, -33, 180, 1000, {.forwards=false}, false);
-    clamp_on;
-    pros::delay(100);
-    chassis.moveToPose(-24, -24, 180, 1000, {.forwards=false});
-    chassis.turnToHeading(-45, 1000, {.direction=dir_cw});
-
-    runIntake(1);
     intake_up;
-    chassis.moveToPose(-42, -6, -45, 2000, {}, false);
-    pros::delay(300);
+    chassis.moveToPose(-42, -16, -45, 1400, {.maxSpeed=110});
+    chassis.moveToPose(-38, -18, -45, 300);
+    ladybrownSetWait(1, 1400, true);
+    runIntakeSolo(1, INTAKE_CONVEYOR);
     intake_down;
-    chassis.turnToHeading(90, 1000, {.direction=dir_cw});
+    pros::delay(200);
+    chassis.moveToPose(-50, -12, -80, 1400, {.minSpeed=110}, false);
+    runIntake(-1);
+    ladybrownSetWait(4, 800, true);
 
-    chassis.moveToPose(-55, -6, 90, 1000, {.forwards=false});
-    chassis.turnToHeading(110, 1000);
-    chassis.moveToPose(-62, -4, 105, 1000, {.forwards=false});
+    // runIntakeSolo(1, INTAKE_FRONT);
+    // chassis.turnToHeading(100, 800);
+    // chassis.moveToPose(-55, -9, 90, 1000, {.forwards=false}, false);
+    // pros::delay(600);
 
     chassis.moveToPose(-12, -12, 90, 5000, {.minSpeed=127});
 };
@@ -323,8 +354,8 @@ void drive_init() {
     clamp.set_value(false);
     doinkerArm.set_value(false);
     intakeLift.set_value(false);
-    doinkerClaw.set_value(false);
-    currentStage = 0;  // Start at first stage
+    doinkerClawClose.set_value(false);
+    wallStakeCurrentStage = 0;  // Start at first stage
 }
 
 void opcontrol()
@@ -344,7 +375,7 @@ void opcontrol()
         }
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
             doinkerClawStatus = !doinkerClawStatus;
-            doinkerClaw.set_value(doinkerClawStatus);
+            doinkerClawSet(doinkerClawStatus);
         }
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
             intakeLiftStatus = !intakeLiftStatus;
@@ -365,19 +396,19 @@ void opcontrol()
         };
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
-            currentStage = currentStage == 1 ? 2 : 1;
+            wallStakeCurrentStage = wallStakeCurrentStage == 1 ? 2 : 1;
         }
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)) {
-            currentStage = 0;  // Instantly reset to first stage
+            wallStakeCurrentStage = 0;  // Instantly reset to first stage
         }
 
          if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT)) {
-            currentStage = 4;  // Instantly reset to first stage
+            wallStakeCurrentStage = 4;  // Instantly reset to first stage
         }
 
          if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP)) {
-            currentStage = currentStage == 3 ? 5 : 3;
+            wallStakeCurrentStage = wallStakeCurrentStage == 3 ? 5 : 3;
         }
 
         // get left y and right y positions
