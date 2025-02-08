@@ -315,30 +315,32 @@ void auton_red_positive() {
     pros::delay(200);
     clamp_on;
     // we have clamped the second stake and are about to score
-    chassis.moveToPose(-24, -24, 180, 800, {.forwards=false, .maxSpeed=80});
+    chassis.moveToPose(-24, -24, 180, 800, {.forwards=false, .minSpeed=100});
     pros::delay(100);
     runIntake(1);
     chassis.turnToHeading(-45, 800, {.direction=dir_cw});
     pros::delay(600);
-    clamp_off;
 
-    intake_up;
-    chassis.moveToPose(-42, -16, -45, 1400, {.maxSpeed=110});
-    chassis.moveToPose(-38, -18, -45, 300);
-    ladybrownSetWait(1, 1400, true);
-    runIntakeSolo(1, INTAKE_CONVEYOR);
-    intake_down;
-    pros::delay(200);
-    chassis.moveToPose(-50, -12, -80, 1400, {.minSpeed=110}, false);
+
+    // for move to ladder
+    chassis.moveToPose(0, 0, -135, 1000, {.forwards=false}, false);
+    ladybrownSetWait(3, 10000, true);
+    return;
+
+
+    // clamp_off;
     runIntake(-1);
-    ladybrownSetWait(4, 800, true);
-
-    // runIntakeSolo(1, INTAKE_FRONT);
-    // chassis.turnToHeading(100, 800);
-    // chassis.moveToPose(-55, -9, 90, 1000, {.forwards=false}, false);
-    // pros::delay(600);
-
-    chassis.moveToPose(-12, -12, 90, 5000, {.minSpeed=127});
+    intake_up;
+    chassis.moveToPose(-39, -18, -45, 1400, {.maxSpeed=110}, false);
+    runIntake(1);
+    chassis.moveToPose(-46, -15, -45, 1400, {.maxSpeed=60});
+    pros::delay(300);
+    intake_down;
+    pros::delay(100);
+    chassis.moveToPose(-40, -18, -45, 500, {.forwards=false, .maxSpeed=110});
+    chassis.moveToPose(-6, -16, 90, 5000, {.forwards=false, .minSpeed=127});
+    ladybrownSetWait(4, 1400, false);
+    runIntakeSolo(1, INTAKE_CONVEYOR);
 };
 
 void autonomous()
