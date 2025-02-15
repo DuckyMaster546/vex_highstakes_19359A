@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "red+vex_highstakes_19359A",
+    "project_name": "blu-vex_highstakes_19359A",
     "target": "v5",
     "templates": {
       "LemLib": {
@@ -300,7 +300,7 @@
     "upload_options": {
       "description": "19359A",
       "icon": "pros",
-      "slot": 1
+      "slot": 4
     },
     "use_early_access": true
   }
