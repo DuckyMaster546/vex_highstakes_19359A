@@ -286,9 +286,9 @@ void auton_red_positive() {
 
     pros::delay(100);
     doinker_open;
-    pros::delay(200);
 
-    chassis.turnToPoint(-12, -72, 400, {}, false);
+    chassis.turnToPoint(-12, -72, 400, {});
+    pros::delay(400);
     doinker_up;
     chassis.moveToPose(-12, -36, 180, 900, {.forwards=false});
     // at this point, we have placed the first stake in position to clamp
@@ -308,7 +308,7 @@ void auton_red_positive() {
     runIntake(1);
     chassis.turnToHeading(180, 600, {.direction=dir_ccw});
 
-    pros::delay(300);
+    pros::delay(150);
     runIntakeSolo(1, INTAKE_FRONT);
 
     chassis.moveToPose(-24, -30, 180, 1200, {.forwards=false}, false);
@@ -320,11 +320,14 @@ void auton_red_positive() {
     runIntake(1);
     chassis.turnToHeading(-45, 800, {.direction=dir_cw});
     pros::delay(600);
-
+    runIntake(-1);
+    pros::delay(200);
+    runIntake(1);
 
     // for move to ladder
     chassis.moveToPose(0, 0, -135, 1000, {.forwards=false}, false);
-    ladybrownSetWait(3, 10000, true);
+    ladybrownSetWait(3, 1000, true);
+    ladybrownSetWait(1, 1000, true);
     return;
 
 
@@ -343,13 +346,41 @@ void auton_red_positive() {
     runIntakeSolo(1, INTAKE_CONVEYOR);
 };
 
+void auton_blue_negative() {
+    chassis.setPose(55.125, 48, 90); // 16 in from wall
+    chassis.turnToHeading(54, 800);
+    chassis.moveToPoint(34, 32, 2000, {.forwards=false}, false);
+    chassis.moveToPoint(28, 26, 1000, {.forwards=false, .maxSpeed=100});
+    pros::delay(400);
+    clamp_on;
+    runIntake(1);
+    chassis.turnToPoint(26, 48, 800);
+    chassis.moveToPoint(26, 48, 1000, {}, false);
+    pros::delay(1500);
+    chassis.turnToPoint(4, 52, 800);
+    chassis.moveToPose(9, 51, -80, 800, {.maxSpeed=80}, false);
+    pros::delay(400);
+    chassis.moveToPose(28, 54, -110, 800, {.forwards=false}); // back up
+    chassis.moveToPose(9, 45, -111, 800, {}, false);
+    pros::delay(400);
+    chassis.moveToPose(30, 44, -80, 1000, {.forwards=false}); // back up
+}
+
+
+void auton_ladybrown_only_score() {
+    ladybrownSetWait(4, 15000, true);
+}
+
 void autonomous()
 {
     auton_init();
     // auton_pid_tuning_angular();
     // auton_pid_tuning_lateral();
 
-    auton_red_positive();
+    // auton_red_positive();
+    auton_blue_negative();
+    //
+    // auton_ladybrown_only_score();
 };
 
 void drive_init() {
