@@ -1,4 +1,5 @@
 #include "lemlib/api.hpp"
+#include "lemlib/asset.hpp"
 #include "pros/misc.h"
 #include "main.h"
 
@@ -6,7 +7,7 @@ pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::adi::DigitalOut clamp{'A'};
 pros::adi::DigitalOut intakeLift{'D'};
 pros::adi::DigitalOut doinkerArm{'B'};
-pros::adi::DigitalOut doinkerClawClose{'E'};
+pros::adi::DigitalOut doinkerClawDown{'E'};
 pros::adi::DigitalOut doinkerClawOpen{'C'};
 pros::Motor wallStakeMotor(6);
 pros::Motor frontIntake(9);
@@ -21,18 +22,16 @@ pros::Rotation wallStakeRotation(8);
 pros::Optical intakeOpticalSensor(11);
 pros::Distance intakeDistanceSensor(12);
 
-int wallStakeCurrentStage = 0;  // Start at first stage
+int currentStage = 0;  // Start at first stage
 int wallStakePositions[] = {270, 222, 211, 115, 24, 170};
 const int wallStakePosCount = sizeof(wallStakePositions) / sizeof(wallStakePositions[0]);
 double wallStakePCoeff = 2;
 double wallStakeDCoeff = 100;
-int wallStakeTargetPosition;
+int targetPosition;
 
 bool clampStatus = false;
 bool intakeLiftStatus = false;
-bool doinkerArmStatus = false;
-bool doinkerClawStatus = false;
-
+bool doinkerStatus = false;
 
 auto drive_gearset = pros::v5::MotorGears::ratio_6_to_1;
 
@@ -41,14 +40,14 @@ pros::MotorGroup left_motor_group({-5, 3, -4}, drive_gearset);
 pros::MotorGroup right_motor_group({-21, 1, 2}, drive_gearset);
 
 // tracking wheels
-lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, lemlib::Omniwheel::NEW_2, 1.0+5.0/8.0);
-lemlib::TrackingWheel vertical_tracking_wheel(&vertical_encoder, lemlib::Omniwheel::NEW_2, 9.0/16.0);
+lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, lemlib::Omniwheel::NEW_2, 0.875); //offset = distance from center plane in thier axis only CHECK
+lemlib::TrackingWheel vertical_tracking_wheel(&vertical_encoder, lemlib::Omniwheel::NEW_2, 0.625); 
 
 // drivetrain settings
 lemlib::Drivetrain drivetrain(&left_motor_group,          // left motor group
                               &right_motor_group,         // right motor group
-                              12.5,        // inch track width
-                              lemlib::Omniwheel::NEW_325, // using new 2.75" omnis
+                              12.5,        // inch track width CHECK THIS 
+                              lemlib::Omniwheel::NEW_325, // using new 3.25" omnis
                               450,                        // drivetrain rpm is 450
                               2                           // horizontal drift is 2 (for now)
 );
@@ -60,20 +59,20 @@ lemlib::OdomSensors sensors(&vertical_tracking_wheel,   // vertical tracking whe
                             &inertialSensor             // inertial sensor
 );
 
-lemlib::ControllerSettings lateral_controller(9, // proportional gain (kP)
-                                              0, // integral gain (kI)
-                                              20, // derivative gain (kD)
-                                              3, // anti windup
-                                              1, // small error range, in inches
-                                              100, // small error range timeout, in milliseconds
-                                              3, // large error range, in inches
-                                              500, // large error range timeout, in milliseconds
-                                              20 // maximum acceleration (slew)
+lemlib::ControllerSettings lateral_controller(6, // proportional gain (kP)
+                                              0.02, // integral gain (kI)
+                                              15, // derivative gain (kD)
+                                              0, // anti windup
+                                              0, // small error range, in inches
+                                              0, // small error range timeout, in milliseconds
+                                              0, // large error range, in inches
+                                              0, // large error range timeout, in milliseconds
+                                              0 // maximum acceleration (slew)
 );
 
 // angular PID controller
 lemlib::ControllerSettings angular_controller(2.7, // proportional gain (kP)
-                                              0, // integral gain (kI)
+                                              0.00127, // integral gain (kI)
                                               17.5, // derivative gain (kD)
                                               3, // anti windup
                                               1, // small error range, in inches
@@ -90,10 +89,10 @@ lemlib::Chassis chassis(drivetrain,         // drivetrain settings
 );
 
 double err = 0;
-double previousPosition = 0;
+double previousPosition;
 
 void wallStakeLoop() {
-    wallStakeTargetPosition = wallStakePositions[wallStakeCurrentStage];
+    targetPosition = wallStakePositions[currentStage];
     // Get current position from the rotational sensor
     float angle_in_centidegrees = wallStakeRotation.get_angle();
     float angle_in_degrees = angle_in_centidegrees / 100.0;
@@ -104,7 +103,7 @@ void wallStakeLoop() {
         derivative = current_position - previousPosition;
     }
     // PID variables
-    double error = current_position - wallStakeTargetPosition;
+    double error = current_position - targetPosition;
     double velocity = wallStakePCoeff * error + wallStakeDCoeff * derivative;
     // Apply motor power
     wallStakeMotor.move(velocity);
@@ -114,18 +113,8 @@ void wallStakeLoop() {
 
 #pragma region quick_type
 
-void doinkerClawSet(bool set) {
-    doinkerClawClose.set_value(set);
-    doinkerClawOpen.set_value(!set);
-}
-
 #define clamp_on clamp.set_value(true);
 #define clamp_off clamp.set_value(false);
-#define doinker_down doinkerArm.set_value(true);
-#define doinker_up doinkerArm.set_value(false);
-#define doinker_open doinkerClawSet(false);
-#define doinker_close doinkerClawSet(true);
-
 
 void runIntake(float direction) {
     frontIntake.move_velocity(200 * direction);
@@ -146,23 +135,11 @@ void runIntakeSolo(int8_t direction, int8_t which) {
     }
 }
 
-#define intake_down intakeLift.set_value(false);
-#define intake_up intakeLift.set_value(true);
+#define intakeDown intakeLift.set_value(true);
+#define intakeUp intakeLift.set_value(false);
 
 auto dir_ccw = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
 auto dir_cw = lemlib::AngularDirection::CW_CLOCKWISE;
-
-void ladybrownSetWait(int cycle = 0, uint32_t timeout = 3000, bool reset_velocity = true, uint32_t loopWaitTime = 1) {
-    wallStakeCurrentStage = cycle;
-    uint32_t start = pros::millis();
-    while ((pros::millis() - start) < timeout) {
-        wallStakeLoop();
-        pros::delay(loopWaitTime);
-    }
-    if (reset_velocity) {
-        wallStakeMotor.move(0);
-    }
-}
 
 #pragma endregion quick_type
 
@@ -197,21 +174,21 @@ void intakeColorSortLoop() {
         case INTAKE_FLICK_WAIT_DISTANCE:
             runIntake(1);
             distprt = distance;
-            if (distance < 130) { //* <-- distance at which the ring turns around the top
+            if (distance < 130) { //! <-- distance at which the ring turns around the top
                 intakeColorSortState = INTAKE_FLICK_AFTER_DISTANCE;
                 intakeLastChangeTime = pros::millis();
             }
             break;
         case INTAKE_FLICK_AFTER_DISTANCE:
             runIntake(1);
-            if (pros::millis() - intakeLastChangeTime >= 50) { //* <-- delay (ms) for waiting to start moving backwards
+            if (pros::millis() - intakeLastChangeTime >= 50) { //! <-- delay (ms) for waiting to start moving backwards
                 intakeColorSortState = INTAKE_FLICK_BACKWARDS;
                 intakeLastChangeTime = pros::millis();
             }
             break;
         case INTAKE_FLICK_BACKWARDS:
             runIntake(-0.5);
-             if (pros::millis() - intakeLastChangeTime >= 300) { //* <-- amount of time (ms) it moves backwards for
+             if (pros::millis() - intakeLastChangeTime >= 300) { //! <-- amount of time (ms) it moves backwards for
                 intakeColorSortState = INTAKE_RUNNING;
                 intakeLastChangeTime = pros::millis();
             }
@@ -259,13 +236,16 @@ void competition_initialize() {};
 void auton_init()
 {
     // initiatlize ladybrown
-    intake_down;
-    doinkerClawSet(false);
+    intakeDown;
 };
 
 void auton_pid_tuning_angular() {
     chassis.setPose(0, 0, 0);
     chassis.turnToHeading(90, 100000000);
+    chassis.turnToHeading(180, 100000000);
+    chassis.turnToHeading(270, 100000000);
+    chassis.turnToHeading(0, 100000000);
+
 }
 
 void auton_pid_tuning_lateral() {
@@ -273,125 +253,46 @@ void auton_pid_tuning_lateral() {
     chassis.moveToPoint(0, 24, 10000);
 }
 
-void auton_red_positive_new() {
-    chassis.setPose(-55.125, -38, 90);
-    chassis.moveToPose(-25, -38, 90, 1400, {.minSpeed=90, .earlyExitRange=2}); // initial go
-    // chassis.turnToPoint(-17.5, -39, 300); // turn to face stake
-    pros::delay(300);
-    doinker_down;
-    pros::delay(200);
-    chassis.moveToPoint(-17.5, -39, 700, {}); // move to adjust
-    pros::delay(400);
-    doinker_close; // grab
-    pros::delay(200);
-    chassis.moveToPoint(-12, -39.8, 700); // move so doesn't hit rings
-    chassis.turnToHeading(160, 700, {}, false); // prepare to drop stake
-
-    pros::delay(100);
-    doinker_open;
-
-    chassis.turnToPoint(-12, -72, 400, {});
-    pros::delay(400);
-    doinker_up;
-    chassis.moveToPose(-12, -36, 180, 900, {.forwards=false});
-    // at this point, we have placed the first stake in position to clamp
-    chassis.turnToPoint(-12, 0, 900);
-    chassis.moveToPoint(-12, -58, 700, {.forwards=false}, false);
-    pros::delay(100);
-    clamp_on;
-    runIntake(1);
-    // we have clamped the first stake and are about to score
-
-    chassis.turnToPoint(-24, -48, 500);
-    pros::delay(400);
-    runIntakeSolo(1, INTAKE_FRONT);
-    chassis.moveToPoint(-24, -48, 900); // to ring stack
-    pros::delay(350);
-    clamp_off;
-    runIntake(1);
-    chassis.turnToHeading(180, 600, {.direction=dir_ccw});
-
-    pros::delay(150);
-    runIntakeSolo(1, INTAKE_FRONT);
-
-    chassis.moveToPose(-24, -30, 180, 1200, {.forwards=false}, false);
-    pros::delay(200);
-    clamp_on;
-    // we have clamped the second stake and are about to score
-    chassis.moveToPose(-24, -24, 180, 800, {.forwards=false, .minSpeed=100});
-    pros::delay(100);
-    runIntake(1);
-    chassis.turnToHeading(-45, 800, {.direction=dir_cw});
+void red_pos() {
+    doinkerClawOpen.set_value(true);
+    chassis.setPose(0,0,0);
+    chassis.moveToPoint(1.5,34,920,{.forwards = true, .maxSpeed=127},true);
+    doinkerArm.set_value(true);
+    pros::delay(800);
+    doinkerClawOpen.set_value(false);
+    doinkerClawDown.set_value(true); //goalrush
+    chassis.moveToPoint(5,18,500,{.forwards = false, .maxSpeed=127},true);
     pros::delay(600);
-    runIntake(-1);
-    pros::delay(200);
-    runIntake(1);
-
-    // for move to ladder
-    chassis.moveToPose(0, 0, -135, 1000, {.forwards=false}, false);
-    ladybrownSetWait(3, 1000, true);
-    ladybrownSetWait(1, 1000, true);
-    return;
+    doinkerArm.set_value(false);
+    doinkerClawOpen.set_value(true);
+    doinkerClawDown.set_value(false);
+    chassis.turnToHeading(180, 1000);
+    chassis.moveToPoint(1.5, 40, 1000, {.forwards = false, .maxSpeed=127},true);
+    pros::delay(600);  
+    clamp.set_value(true);  //clamp open
 
 
-    // clamp_off;
-    runIntake(-1);
-    intake_up;
-    chassis.moveToPose(-39, -18, -45, 1400, {.maxSpeed=110}, false);
-    runIntake(1);
-    chassis.moveToPose(-46, -15, -45, 1400, {.maxSpeed=60});
-    pros::delay(300);
-    intake_down;
-    pros::delay(100);
-    chassis.moveToPose(-40, -18, -45, 500, {.forwards=false, .maxSpeed=110});
-    chassis.moveToPose(-6, -16, 90, 5000, {.forwards=false, .minSpeed=127});
-    ladybrownSetWait(4, 1400, false);
-    runIntakeSolo(1, INTAKE_CONVEYOR);
+
+
+
+    // chassis.turnToHeading(24, 10000);
 };
-
-void auton_blue_negative() {
-    chassis.setPose(55.125, 48, 90); // 16 in from wall
-    chassis.turnToHeading(54, 800);
-    chassis.moveToPoint(34, 32, 2000, {.forwards=false}, false);
-    chassis.moveToPoint(28, 26, 1000, {.forwards=false, .maxSpeed=100});
-    pros::delay(400);
-    clamp_on;
-    runIntake(1);
-    chassis.turnToPoint(26, 48, 800);
-    chassis.moveToPoint(26, 48, 1000, {}, false);
-    pros::delay(1500);
-    chassis.turnToPoint(4, 52, 800);
-    chassis.moveToPose(9, 51, -80, 800, {.maxSpeed=80}, false);
-    pros::delay(400);
-    chassis.moveToPose(28, 54, -110, 800, {.forwards=false}); // back up
-    chassis.moveToPose(9, 45, -111, 800, {}, false);
-    pros::delay(400);
-    chassis.moveToPose(30, 44, -80, 1000, {.forwards=false}); // back up
-}
-
-
-void auton_ladybrown_only_score() {
-    ladybrownSetWait(4, 15000, true);
-}
 
 void autonomous()
 {
+    
     auton_init();
-    // auton_pid_tuning_angular();
-    // auton_pid_tuning_lateral();
 
-    // auton_red_positive();
-    auton_blue_negative();
-    //
-    // auton_ladybrown_only_score();
+    // auton_pid_tuning_angular();
+    red_pos();
 };
 
 void drive_init() {
     clamp.set_value(false);
     doinkerArm.set_value(false);
+    doinkerClawOpen.set_value(true);
     intakeLift.set_value(false);
-    doinkerClawClose.set_value(false);
-    wallStakeCurrentStage = 0;  // Start at first stage
+    currentStage = 0;  // Start at first stage
 }
 
 void opcontrol()
@@ -406,13 +307,10 @@ void opcontrol()
         }
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
-            doinkerArmStatus = !doinkerArmStatus;
-            doinkerArm.set_value(doinkerArmStatus);
+            doinkerStatus = !doinkerStatus;
+            doinkerArm.set_value(doinkerStatus);
         }
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
-            doinkerClawStatus = !doinkerClawStatus;
-            doinkerClawSet(doinkerClawStatus);
-        }
+
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
             intakeLiftStatus = !intakeLiftStatus;
             intakeLift.set_value(intakeLiftStatus);
@@ -432,19 +330,19 @@ void opcontrol()
         };
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
-            wallStakeCurrentStage = wallStakeCurrentStage == 1 ? 2 : 1;
+            currentStage = currentStage == 1 ? 2 : 1;
         }
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)) {
-            wallStakeCurrentStage = 0;  // Instantly reset to first stage
+            currentStage = 0;  // Instantly reset to first stage
         }
 
          if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT)) {
-            wallStakeCurrentStage = 4;  // Instantly reset to first stage
+            currentStage = 4;  // Instantly reset to first stage
         }
 
          if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP)) {
-            wallStakeCurrentStage = wallStakeCurrentStage == 3 ? 5 : 3;
+            currentStage = currentStage == 3 ? 5 : 3;
         }
 
         // get left y and right y positions
@@ -460,14 +358,3 @@ void opcontrol()
         pros::delay(1);
     };
 }
-
-
-/*
-
-* note
-16.875
-9.875
-
-bot size for visualizer: w-14.5 h-16
-
-*/
