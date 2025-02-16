@@ -348,10 +348,11 @@ void auton_skills()
         chassis.moveToPose(-24, -24, 135, 2000, {.lead = 0}); // score ring at -24, -24
         chassis.moveToPose(0, -42, 110, 2000, {.lead = 0.2}); // to ring
         chassis.moveToPose(30, -48, 90, 2000, {.lead = 0.4});   // to ring
+        pros::delay(200);
+        ladybrownSetWait(2, 2000);
         chassis.moveToPose(24, -48, 90, 700, {.forwards=false});   // to ring
         chassis.moveToPoint(24, -48, 2000);   // to ring
-        ladybrownSetWait(2, 2000);
-        pros::delay(300);                                    // tweak timing so ring at 24, -48 is in lb
+        // pros::delay(300);                                    // tweak timing so ring at 24, -48 is in lb
         // turn to 90 heading and use a distance sensor to reset position
         chassis.turnToHeading(90, 800, {}, false);
         ladybrownSetWait(2, 800);
@@ -394,7 +395,7 @@ void auton_skills()
         chassis.moveToPose(-48, -48, -90, 4000, {.lead=0, .maxSpeed=90});
         runIntake(1);
         chassis.moveToPose(-60, -48, -90, 3000, {.lead=0});
-        // chassis.moveToPose(-48, -60, 135, 1000, {.lead=0, .maxSpeed=90});
+        chassis.moveToPose(-48, -60, 135, 1000, {.lead=0, .maxSpeed=90});
         chassis.turnToPoint(-48, -60, 1000);
         chassis.moveToPoint(-48, -60, 1000);
         chassis.moveToPoint(-54, -54, 1000, {.forwards = false});
