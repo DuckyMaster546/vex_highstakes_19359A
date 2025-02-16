@@ -14,15 +14,16 @@ pros::Motor conveyorLift(10);
 pros::Imu inertialSensor(7);
 
 // rotation sensors
-pros::Rotation horizontal_encoder(-19);
+pros::Rotation horizontal_encoder(19);
 pros::Rotation vertical_encoder(20);
 pros::Rotation wallStakeRotation(8);
 
 pros::Optical intakeOpticalSensor(11);
 pros::Distance intakeDistanceSensor(12);
+pros::Distance autonResetDistanceSensor(17);
 
 int wallStakeCurrentStage = 0; // Start at first stage
-int wallStakePositions[] = {270, 222, 211, 115, 24, 170};
+int wallStakePositions[] = {250, 215, 200, 115, 24, 170};
 const int wallStakePosCount = sizeof(wallStakePositions) / sizeof(wallStakePositions[0]);
 double wallStakePCoeff = 2;
 double wallStakeDCoeff = 100;
@@ -91,7 +92,7 @@ lemlib::Chassis chassis(drivetrain,         // drivetrain settings
 double err = 0;
 double previousPosition = 0;
 
-void wallStakeLoop()
+void wallStakeLoop(float speedMultiplier = 1)
 {
     wallStakeTargetPosition = wallStakePositions[wallStakeCurrentStage];
     // Get current position from the rotational sensor
@@ -109,7 +110,7 @@ void wallStakeLoop()
     double error = current_position - wallStakeTargetPosition;
     double velocity = wallStakePCoeff * error + wallStakeDCoeff * derivative;
     // Apply motor power
-    wallStakeMotor.move(velocity);
+    wallStakeMotor.move(velocity * speedMultiplier);
 
     err = error;
 };
@@ -158,18 +159,30 @@ void runIntakeSolo(int8_t direction, int8_t which)
 auto dir_ccw = lemlib::AngularDirection::CCW_COUNTERCLOCKWISE;
 auto dir_cw = lemlib::AngularDirection::CW_CLOCKWISE;
 
-void ladybrownSetWait(int cycle = 0, uint32_t timeout = 3000, bool reset_velocity = true, uint32_t loopWaitTime = 1)
+void ladybrownSetWait(int cycle = 0, uint32_t timeout = 3000, bool reset_velocity = true, uint32_t loopWaitTime = 1, float speedMultiplier = 1)
 {
     wallStakeCurrentStage = cycle;
     uint32_t start = pros::millis();
     while ((pros::millis() - start) < timeout)
     {
-        wallStakeLoop();
+        wallStakeLoop(speedMultiplier);
         pros::delay(loopWaitTime);
     }
     if (reset_velocity)
     {
         wallStakeMotor.move(0);
+    }
+}
+
+void resetAutonPositionWithDistance(bool x, float offsetFromCenter=5.875) {
+    lemlib::Pose pose = chassis.getPose();
+    float dist = autonResetDistanceSensor.get() / 25.4;
+    float offset = dist + offsetFromCenter;
+    if (x) {
+        chassis.setPose(pose.x < 0 ? (-72 + offset) : (72 - offset), pose.y, pose.theta);
+    }
+    else {
+        chassis.setPose(pose.x, pose.y < 0 ? (-72 + offset) : (72 - offset), pose.theta);
     }
 }
 
@@ -263,6 +276,8 @@ void initialize()
             pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
             pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
             pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading;
+            pros::lcd::print(4, "Hor Enc: %i", horizontal_encoder.get_position());
+            pros::lcd::print(5, "Ver Enc: %i", vertical_encoder.get_position());
             // pros::lcd::print(3, "ldbrwn err %f", err); // wall stake error
             // pros::lcd::print(4, "ring %s h %f", intakeOppDetected()?"opp":"---", intakeOpticalSensor.get_hue());
             // pros::lcd::print(5, "Rotation Sensor Horizontal: %i", horizontal_encoder.get_position());
@@ -313,8 +328,8 @@ void red_pos()
 };
 
 // part stuff for testing
-#define part1 false
-#define part2 false
+#define part1 true
+#define part2 true
 #define part3 true
 
 void auton_skills()
@@ -332,11 +347,15 @@ void auton_skills()
         runIntake(1);
         chassis.moveToPose(-24, -24, 135, 2000, {.lead = 0}); // score ring at -24, -24
         chassis.moveToPose(0, -42, 110, 2000, {.lead = 0.2}); // to ring
-        chassis.moveToPose(24, -48, 97, 2000, {.lead = 0});   // to ring
-        pros::delay(1000);                                    // tweak timing so ring at 24, -48 is in lb
-        // set ladybrown ready to get ring
-        ladybrownSetWait(1, 1000);
+        chassis.moveToPose(30, -48, 90, 2000, {.lead = 0.4});   // to ring
+        chassis.moveToPose(24, -48, 90, 700, {.forwards=false});   // to ring
+        chassis.moveToPoint(24, -48, 2000);   // to ring
+        ladybrownSetWait(2, 2000);
+        pros::delay(300);                                    // tweak timing so ring at 24, -48 is in lb
         // turn to 90 heading and use a distance sensor to reset position
+        chassis.turnToHeading(90, 800, {}, false);
+        ladybrownSetWait(2, 800);
+        resetAutonPositionWithDistance(false);
     }
     if (part2)
     {
@@ -344,17 +363,24 @@ void auton_skills()
         { // 1 is scored, 1 is being put into ladybrown grip
             chassis.setPose(24, -48, 90);
             clamp_on;
-            ladybrownSetWait(1, 2000);
+            ladybrownSetWait(2, 2000);
             chassis.turnToHeading(97, 1000);
             runIntake(1);
         }
         chassis.moveToPose(0, -42, 110, 2000, {.forwards = false, .lead = 0}); // back to middle
+        ladybrownSetWait(2, 2000);
         chassis.turnToHeading(180, 1000);
-        runIntake(-0.2);
-        chassis.moveToPoint(0, -58.5, 1000, {.maxSpeed = 30}); // move to score ladybrown position
+        runIntake(-0.1);
+        pros::delay(200);
+        ladybrownSetWait(2, 500);
+        runIntake(0);
+        chassis.moveToPoint(0, -66, 1000, {.maxSpeed = 30}, false); // move to score ladybrown position
+        ladybrownSetWait(5, 500);
         runIntake(1);                                          // while intaking the ring at 0, -60
-        ladybrownSetWait(3, 2000);
+        ladybrownSetWait(3, 1500);
+        ladybrownSetWait(4, 1000);
         chassis.moveToPose(0, -48, 180, 2000, {.forwards = false, .lead = 0}); // back up for bottom left rings
+        ladybrownSetWait(0, 1000);
     }
     if (part3)
     {
@@ -362,20 +388,23 @@ void auton_skills()
         {
             chassis.setPose(0, -48, 180);
             clamp_on;
-            runIntake(1);
+            runIntake(-0.5);
         }
         chassis.turnToHeading(-90, 800);
-        chassis.moveToPose(-48, -48, -90, 3000, {.lead=0});
+        chassis.moveToPose(-48, -48, -90, 4000, {.lead=0, .maxSpeed=90});
+        runIntake(1);
         chassis.moveToPose(-60, -48, -90, 3000, {.lead=0});
         // chassis.moveToPose(-48, -60, 135, 1000, {.lead=0, .maxSpeed=90});
         chassis.turnToPoint(-48, -60, 1000);
         chassis.moveToPoint(-48, -60, 1000);
         chassis.moveToPoint(-54, -54, 1000, {.forwards = false});
         chassis.turnToPoint(0, 0, 1000);
-        chassis.moveToPose(-72, -72, 45, 1000, {.forwards = false}, false);
+        chassis.moveToPose(-60, -60, 45, 1000, {.forwards = false}, false);
         clamp_off;
         pros::delay(200);
-        chassis.moveToPose(-60, -60, 45, 1000);
+        runIntake(-0.5);
+        chassis.moveToPose(-48, -48, 45, 1000, {}, false);
+        runIntake(0);
     }
 }
 
@@ -407,6 +436,18 @@ void auton_tuning_lateral()
     chassis.moveToPoint(0, 48, 100000);
 }
 
+void auton_ladybrown_move_test() {
+    chassis.setPose(0, 0, 0);
+    chassis.moveToPose(0, 48, 0, 2000, {});
+    chassis.moveToPose(0, 96, 0, 2000, {});
+    ladybrownSetWait(2, 2000);
+    chassis.moveToPose(0, 48, 0, 2000, {.forwards=false});
+    ladybrownSetWait(5, 2000);
+    chassis.moveToPose(0, 0, 0, 2000, {.forwards=false});
+    ladybrownSetWait(2, 2000);
+    ladybrownSetWait(5, 2000);
+}
+
 void autonomous()
 {
     auton_init();
@@ -415,8 +456,10 @@ void autonomous()
     // auton_tuning_angular_steady_state_error();
     // auton_tuning_lateral();
     // auton_curve_test();
+    // auton_ladybrown_move_test();
 
     auton_skills();
+
 };
 
 void drive_init()
