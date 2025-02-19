@@ -23,10 +23,10 @@ pros::Distance intakeDistanceSensor(12);
 pros::Distance autonResetDistanceSensor(17);
 
 int wallStakeCurrentStage = 0; // Start at first stage
-int wallStakePositions[] = {250, 215, 200, 115, 24, 170};
+int wallStakePositions[] = {250, 213, 200, 85, 24, 170};
 const int wallStakePosCount = sizeof(wallStakePositions) / sizeof(wallStakePositions[0]);
-double wallStakePCoeff = 2;
-double wallStakeDCoeff = 100;
+double wallStakePCoeff = 2.6; //if it undershot increase
+double wallStakeDCoeff = 100; //if it occolates chnage
 int wallStakeTargetPosition;
 
 bool clampStatus = false;
@@ -139,7 +139,7 @@ void runIntake(float direction)
 #define INTAKE_FRONT 1
 #define INTAKE_CONVEYOR 2
 
-void runIntakeSolo(int8_t direction, int8_t which)
+void runIntakeSolo(float direction, int8_t which)
 {
     if (which == INTAKE_FRONT)
     {
@@ -305,26 +305,48 @@ void auton_pid_tuning_lateral()
 
 void red_pos()
 {
+    runIntakeSolo(1,INTAKE_FRONT);
     doinkerClawOpen.set_value(true);                                              // open doinker claw at start
     chassis.setPose(0, 0, 0);                                                     // reset odometry
-    chassis.moveToPoint(1.5, 34, 920, {.forwards = true, .maxSpeed = 127}, true); // move to goal rush
+    chassis.moveToPoint(0, 38, 1000, {.forwards = true, .maxSpeed = 127}, true); // move to goal rush
     doinker_down;
-    pros::delay(800);
+    pros::delay(900);
     doinker_close;
-    chassis.moveToPoint(5, 18, 500, {.forwards = false, .maxSpeed = 127}, true); // move back with mogo
-    pros::delay(600);
-    doinker_up;
+    chassis.moveToPoint(3, 10, 900, {.forwards = false, .maxSpeed = 127}, true); // move back with mogo
+    pros::delay(1000);
     doinker_open;
-    chassis.turnToHeading(180, 1000);                                            // 180 turn   //TESTED-WORKING TO HERE
-    chassis.moveToPoint(4, 40, 300, {.forwards = false, .maxSpeed = 127}, true); // move to mogo 1
+    chassis.moveToPoint(1, 7, 500, {.forwards = false, .maxSpeed = 127}, true); // move back after mogo
+    pros::delay(400);
+
+    doinker_up;
+
+    chassis.turnToHeading(202.1, 400,{.direction = dir_cw});                                            // 180 turn   //TESTED-WORKING TO HERE
+    chassis.moveToPoint(14, 32.5, 950, {.forwards = false, .maxSpeed = 100}, true); // move to mogo 1
+    pros::delay(1050);
     clamp_on;
 
+    // runIntakeSolo(-1,INTAKE_CONVEYOR);
+    // pros::delay(50);
+    ladybrownSetWait(5, 500);
     runIntake(1);
-    chassis.moveToPoint(10, 38, 400, {.forwards = true, .maxSpeed = 90}, true);   // grab red ring
-    clamp.set_value(false);                                                       // release clamp
-    chassis.moveToPoint(10, 32, 400, {.forwards = true, .maxSpeed = 127}, true);  // go away from mogo 1
-    chassis.moveToPoint(-10, 25, 400, {.forwards = true, .maxSpeed = 127}, true); // go to mogo 2
+
+    pros::delay(900);
+    chassis.turnToHeading(31, 800,{.direction = dir_ccw});
+    pros::delay(500);
+    runIntake(0);
+    clamp_off;
+    chassis.turnToHeading(35, 300,{.direction = dir_cw});
+    chassis.moveToPose(21, 40,80, 1000, {.forwards = true, .maxSpeed = 100}, false);//this is wall stake mech
+    wallStakeMotor.move_velocity(200);
+    pros::delay(700);
+    wallStakeMotor.move_velocity(-150);
+    chassis.moveToPoint(-28, 37.3, 1600, {.forwards = false, .maxSpeed = 127}, false);
+    wallStakeMotor.move_velocity(0);
+    pros::delay(200);
     clamp_on;
+    chassis.moveToPoint(-2, -13, 2500, {.forwards = true, .maxSpeed = 127}, false);
+    runIntake(1);
+    wallStakeMotor.move_velocity(0);
 };
 
 // part stuff for testing
@@ -458,9 +480,8 @@ void autonomous()
     // auton_tuning_lateral();
     // auton_curve_test();
     // auton_ladybrown_move_test();
-
+    // red_pos();
     auton_skills();
-
 };
 
 void drive_init()
@@ -507,6 +528,9 @@ void opcontrol()
         else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2))
         {
             runIntake(-1);
+        }
+        else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_RIGHT) || controller.get_digital(pros::E_CONTROLLER_DIGITAL_UP)) {
+            runIntakeSolo(-0.1,INTAKE_CONVEYOR);
         }
         else
         {
