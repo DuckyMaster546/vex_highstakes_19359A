@@ -23,10 +23,24 @@ pros::Distance intakeDistanceSensor(12);
 pros::Distance autonResetDistanceSensor(17);
 
 int wallStakeCurrentStage = 0; // Start at first stage
-int wallStakePositions[] = {250, 213, 200, 85, 24, 170};
+int wallStakePositions[] = {
+    233,    // rest
+    213,    // ready 1
+    200,    // ready 2
+    85,     // score main
+    24,     // forward
+    170     // score pre
+};
+#define LB_REST         0
+#define LB_READY_1      1
+#define LB_READY_2      2
+#define LB_SCORE_MAIN   3
+#define LB_FORWARD      4
+#define LB_SCORE_PRE    5
+
 const int wallStakePosCount = sizeof(wallStakePositions) / sizeof(wallStakePositions[0]);
-double wallStakePCoeff = 2.6; //if it undershot increase
-double wallStakeDCoeff = 100; //if it occolates chnage
+double wallStakePCoeff = 2.6;
+double wallStakeDCoeff = 100;
 int wallStakeTargetPosition;
 
 bool clampStatus = false;
@@ -362,22 +376,24 @@ void auton_skills()
         runIntake(1);
         pros::delay(400);
         runIntake(0);
-        chassis.moveToPoint(-56, 0, 900);
-        chassis.moveToPose(-48, -16, 0, 1400, {.forwards = false, .lead = 0});
-        chassis.moveToPoint(-48, -21, 800, {.forwards = false}, false);
+        chassis.moveToPoint(-56, 0, 500, {.minSpeed=100});
+        chassis.moveToPose(-48, -16, 0, 1200, {.forwards = false, .lead = 0, .minSpeed=80});
+        chassis.moveToPoint(-48, -24, 800, {.forwards = false}, false);
         clamp_on;
         runIntake(1);
-        chassis.moveToPose(-24, -24, 135, 2000, {.lead = 0}); // score ring at -24, -24
-        chassis.moveToPose(0, -42, 110, 2000, {.lead = 0.2}); // to ring
+        chassis.moveToPose(-24, -24, 135, 1600, {.lead = 0, .minSpeed=70}); // score ring at -24, -24
         chassis.moveToPose(30, -48, 90, 2000, {.lead = 0.4});   // to ring
-        pros::delay(200);
-        ladybrownSetWait(2, 2000);
+        pros::delay(400);
+        ladybrownSetWait(LB_READY_1, 2000);
         chassis.moveToPose(24, -48, 90, 700, {.forwards=false});   // to ring
-        chassis.moveToPoint(24, -48, 2000);   // to ring
+        runIntake(0.5);
+        chassis.moveToPoint(24, -48, 400);   // to ring
+        ladybrownSetWait(LB_READY_1, 500);
         // pros::delay(300);                                    // tweak timing so ring at 24, -48 is in lb
+
         // turn to 90 heading and use a distance sensor to reset position
-        chassis.turnToHeading(90, 800, {}, false);
-        ladybrownSetWait(2, 800);
+        chassis.turnToHeading(90, 400, {}, false);
+        ladybrownSetWait(LB_READY_1, 400);
         resetAutonPositionWithDistance(false);
     }
     if (part2)
@@ -386,24 +402,34 @@ void auton_skills()
         { // 1 is scored, 1 is being put into ladybrown grip
             chassis.setPose(24, -48, 90);
             clamp_on;
-            ladybrownSetWait(2, 2000);
+            ladybrownSetWait(LB_READY_1, 2000);
             chassis.turnToHeading(97, 1000);
             runIntake(1);
         }
-        chassis.moveToPose(0, -42, 110, 2000, {.forwards = false, .lead = 0}); // back to middle
-        ladybrownSetWait(2, 2000);
-        chassis.turnToHeading(180, 1000);
+        chassis.moveToPose(0, -42, 110, 1100, {.forwards = false, .lead = 0}); // back to middle
+        ladybrownSetWait(LB_READY_1, 1100);
+        chassis.turnToHeading(180, 600);
+        for (size_t i = 0; i < 3; i++)
+        {
+            runIntake(-0.6);
+            ladybrownSetWait(LB_READY_1, 200);
+            runIntake(1);
+            ladybrownSetWait(LB_READY_1, 200);
+        }
         runIntake(-0.1);
         pros::delay(200);
-        ladybrownSetWait(2, 500);
-        runIntake(0);
-        chassis.moveToPoint(0, -66, 1000, {.maxSpeed = 30}, false); // move to score ladybrown position
-        ladybrownSetWait(5, 500);
+        ladybrownSetWait(LB_READY_1, 200);
+        chassis.moveToPose(0, -63, 180, 900, {.lead=0}, false); // move to score ladybrown position
+        ladybrownSetWait(LB_SCORE_MAIN, 200);
         runIntake(1);                                          // while intaking the ring at 0, -60
-        ladybrownSetWait(3, 1500);
-        ladybrownSetWait(4, 1000);
-        chassis.moveToPose(0, -48, 180, 2000, {.forwards = false, .lead = 0}); // back up for bottom left rings
-        ladybrownSetWait(0, 1000);
+        ladybrownSetWait(LB_SCORE_MAIN, 400);
+        chassis.turnToHeading(187, 400, {.minSpeed=70});
+        chassis.turnToHeading(173, 400, {.minSpeed=70});
+        chassis.moveToPoint(0, -66, 400, {.minSpeed=80}, false);
+        chassis.turnToHeading(180, 300, {});
+        ladybrownSetWait(LB_FORWARD, 1000);
+        chassis.moveToPose(0, -48, 180, 800, {.forwards = false, .lead = 0}); // back up for bottom left rings
+        ladybrownSetWait(LB_REST, 800);
     }
     if (part3)
     {
@@ -411,18 +437,24 @@ void auton_skills()
         {
             chassis.setPose(0, -48, 180);
             clamp_on;
-            runIntake(-0.5);
+            runIntake(1);
         }
-        chassis.turnToHeading(-90, 800);
-        chassis.moveToPose(-48, -48, -90, 4000, {.lead=0, .maxSpeed=90});
-        runIntake(1);
-        chassis.moveToPose(-60, -48, -90, 3000, {.lead=0});
-        chassis.moveToPose(-48, -60, 135, 1000, {.lead=0, .maxSpeed=90});
-        chassis.turnToPoint(-48, -60, 1000);
-        chassis.moveToPoint(-48, -60, 1000);
+        runIntake(0.75);
+        chassis.turnToHeading(-90, 600);
+        chassis.moveToPose(-24, -48, -90, 900, {.lead=0, .maxSpeed=90}, false);
+        pros::delay(600);
+        chassis.moveToPose(-48, -48, -90, 1000, {.lead=0, .maxSpeed=90}, false);
+        pros::delay(600);
+        chassis.moveToPose(-60, -48, -90, 900, {.lead=0}, false);
+        pros::delay(700);
+        chassis.turnToHeading(135, 600, {.maxSpeed=70});
+        chassis.moveToPose(-48, -60, 135, 800, {.lead=0, .maxSpeed=90});
+        chassis.moveToPoint(-46, -62, 1000, {}, false);
+        pros::delay(400);
         chassis.moveToPoint(-54, -54, 1000, {.forwards = false});
         chassis.turnToPoint(0, 0, 1000);
-        chassis.moveToPose(-60, -60, 45, 1000, {.forwards = false}, false);
+        chassis.moveToPose(-65, -65, 45, 1000, {.forwards = false, .minSpeed=100});
+        pros::delay(700);
         clamp_off;
         pros::delay(200);
         runIntake(-0.5);
