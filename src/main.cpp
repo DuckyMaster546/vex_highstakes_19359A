@@ -372,18 +372,21 @@ void auton_skills()
 {
     if (part1)
     {
-        chassis.setPose(-63.25, 0, 90);
-        runIntake(1);
-        pros::delay(400);
-        runIntake(0);
-        // chassis.moveToPoint(-56, 0, 500, {.minSpeed=100});
-        // chassis.moveToPose(-48, -16, 0, 1200, {.forwards = false, .lead = 0, .minSpeed=80});
-        chassis.swingToHeading(45, lemlib::DriveSide::LEFT, 500, {.minSpeed=110, .earlyExitRange=30});
-        chassis.moveToPose(-48, -16, 0, 1000, {.forwards = false, .lead = 0.2, .minSpeed=60, .earlyExitRange=2});
-        chassis.moveToPoint(-48, -24, 600, {.forwards = false}, false);
+        chassis.setPose(-60.875, -12.75, -90); // measurements 11.125, 12.75
+        // self note -0.78, -3.11
+        chassis.moveToPose(-60.1, -15.86, -37, 1000, {.forwards=false, .lead=0.1});
+        pros::delay(300);
+        ladybrownSetWait(LB_SCORE_MAIN, 600);
+        ladybrownSetWait(LB_FORWARD, 300);
+        chassis.moveToPose(-48, -24, -45, 1000, {.forwards=false});
+        ladybrownSetWait(LB_REST, 1000);
+        chassis.waitUntilDone();
+        pros::delay(200);
         clamp_on;
+        chassis.turnToHeading(90, 2000);
+
         runIntake(1);
-        chassis.moveToPose(-24, -24, 135, 1600, {.lead = 0, .minSpeed=70}); // score ring at -24, -24
+        chassis.moveToPose(-24, -24, 135, 2000, {.lead = 0, .minSpeed=70}); // score ring at -24, -24
         chassis.moveToPose(30, -48, 90, 2000, {.lead = 0.4});   // to ring
         pros::delay(400);
         ladybrownSetWait(LB_READY_1, 1600);
