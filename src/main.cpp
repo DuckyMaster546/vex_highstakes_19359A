@@ -455,16 +455,6 @@ void auton_skills()
         runIntake(-0.5);
         chassis.moveToPose(-50, -64, 90, 800, {.lead=0});
         return;
-
-        chassis.moveToPoint(-54, -54, 1000, {.forwards = false});
-        chassis.turnToPoint(0, 0, 1000);
-        chassis.moveToPose(-65, -65, 45, 1000, {.forwards = false, .minSpeed=100});
-        pros::delay(700);
-        clamp_off;
-        pros::delay(200);
-        runIntake(-0.5);
-        chassis.moveToPose(-48, -48, 45, 1000, {}, false);
-        runIntake(0);
     }
 }
 
