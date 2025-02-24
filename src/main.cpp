@@ -397,9 +397,9 @@ void red_pos()
 #define part2 true
 #define part3 true
 // negative side
-#define part4 false
-#define part5 false
-#define part6 false
+#define part4 true
+#define part5 true
+#define part6 true
 
 #pragma endregion auton_skill_part_defines
 
@@ -422,7 +422,7 @@ void auton_skills()
         chassis.moveToPose(24, -48, 90, 900);
 
         resetAutonPositionWithDistance(false);
-        chassis.turnToHeading(0, 600, {}, false);
+        chassis.moveToPose(24, -34, 0, 1000, {}, false);
         resetAutonPositionWithDistance(true);
 
         chassis.moveToPose(24, -24, 0, 1000, {.lead=0});
@@ -454,9 +454,10 @@ void auton_skills()
         runIntake(0);
 
         // score first
-        ladybrownSetWait(LB_SCORE_MAIN, 300);
-        chassis.moveToPoint(0, -65, 300, {}, false);
+        chassis.moveToPoint(0, -65, 300);
+        ladybrownSetWait(LB_SCORE_MAIN, 500);
         autonRobotShake(15, 200, 1, LB_FORWARD);
+        ladybrownSetWait(LB_FORWARD, 200);
 
         // ready next
         runIntake(0.25);
@@ -468,9 +469,10 @@ void auton_skills()
         runIntake(0);
 
         // score next
-        ladybrownSetWait(LB_SCORE_MAIN, 300);
-        chassis.moveToPoint(0, -65, 300, {}, false);
-        autonRobotShake(15, 200, 1, LB_SCORE_MAIN);
+        chassis.moveToPoint(0, -65, 300);
+        ladybrownSetWait(LB_SCORE_MAIN, 500);
+        autonRobotShake(15, 200, 1, LB_FORWARD);
+        ladybrownSetWait(LB_FORWARD, 200);
 
         ladybrownSetWait(LB_REST, 200);
         chassis.moveToPose(0, -48, 180, 800, {.forwards=false, .lead = 0}); // align with rings
@@ -489,7 +491,7 @@ void auton_skills()
         chassis.moveToPose(-24, -48, -90, 900, {.lead=0, .minSpeed=90, .earlyExitRange=1}, false);
         pros::delay(300);
         chassis.moveToPose(-48, -48, -90, 1000, {.lead=0, .minSpeed=90, .earlyExitRange=1}, false);
-        pros::delay(500);
+        pros::delay(700);
         chassis.moveToPose(-60, -48, -90, 900, {.lead=0}, false);
         pros::delay(300);
 
@@ -529,6 +531,9 @@ void auton_skills()
         chassis.moveToPose(24, 24, 180, 1000, {.lead=0});
         pros::delay(500);
         ladybrownSetWait(LB_READY_1, 500);
+
+        chassis.moveToPose(24, 42, -90, 1000, {.lead=0}, false);
+        resetAutonPositionWithDistance(false);
     }
     if (part5) // part 2 mirror across x axis
     {
@@ -543,7 +548,7 @@ void auton_skills()
         runIntake(0.5);
 
         // back to middle
-        chassis.moveToPose(0, 42, 90, 2000, {.forwards = false, .lead = 0.3});
+        chassis.moveToPose(0, 42, -90, 1000, {.lead = 0});
         ladybrownSetWait(LB_READY_1, 2000);
         chassis.turnToHeading(0, 700);
         ladybrownSetWait(LB_READY_1, 700);
@@ -554,9 +559,10 @@ void auton_skills()
         runIntake(0);
 
         // score first
-        ladybrownSetWait(LB_SCORE_MAIN, 300);
-        chassis.moveToPoint(0, 65, 300, {}, false);
+        chassis.moveToPoint(0, 65, 300);
+        ladybrownSetWait(LB_SCORE_MAIN, 500);
         autonRobotShake(15, 200, 1, LB_FORWARD);
+        ladybrownSetWait(LB_FORWARD, 200);
 
         // ready next
         runIntake(0.25);
@@ -568,9 +574,10 @@ void auton_skills()
         runIntake(0);
 
         // score next
-        ladybrownSetWait(LB_SCORE_MAIN, 300);
-        chassis.moveToPoint(0, 65, 300, {}, false);
-        autonRobotShake(15, 200, 1, LB_SCORE_MAIN);
+        chassis.moveToPoint(0, 65, 300);
+        ladybrownSetWait(LB_SCORE_MAIN, 500);
+        autonRobotShake(15, 200, 1, LB_FORWARD);
+        ladybrownSetWait(LB_FORWARD, 200);
 
         ladybrownSetWait(LB_REST, 200);
         chassis.moveToPose(0, 48, 0, 800, {.forwards=false, .lead = 0}); // align with rings
@@ -589,7 +596,7 @@ void auton_skills()
         chassis.turnToHeading(270, 400, {}, false);
         resetAutonPositionWithDistance(false);
         chassis.moveToPose(-48, 48, 270, 1000, {.lead=0, .minSpeed=90, .earlyExitRange=1}, false);
-        pros::delay(500);
+        pros::delay(700);
         chassis.moveToPose(-60, 48, 270, 900, {.lead=0}, false);
         pros::delay(300);
 
