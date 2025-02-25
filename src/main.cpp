@@ -24,24 +24,26 @@ pros::Distance autonResetDistanceSensor(17);
 
 int wallStakeCurrentStage = 0; // Start at first stage
 int wallStakePositions[] = {
-    233,    // rest
-    213,    // ready 1
-    200,    // ready 2
-    85,     // score main
-    24,     // forward
-    170     // score pre
+    265,    // rest
+    238,    // ready 1
+    124,     // score main
+    46,     // forward
+    180     // score pre
 };
 #define LB_REST         0
 #define LB_READY_1      1
-#define LB_READY_2      2
-#define LB_SCORE_MAIN   3
-#define LB_FORWARD      4
-#define LB_SCORE_PRE    5
+#define LB_SCORE_MAIN   2
+#define LB_FORWARD      3
+#define LB_SCORE_PRE    4
 
 const int wallStakePosCount = sizeof(wallStakePositions) / sizeof(wallStakePositions[0]);
-double wallStakePCoeff = 2.6;
-double wallStakeDCoeff = 100;
+double wallStakePCoeff = 2;
+double wallStakeICoeff = 0;
+double wallStakeDCoeff = 500;
 int wallStakeTargetPosition;
+int wallStakeTestHold = -1;
+
+lemlib::PID wallStakePID(wallStakePCoeff, wallStakeICoeff, wallStakeDCoeff, 0, true);
 
 bool clampStatus = false;
 bool intakeLiftStatus = false;
@@ -77,9 +79,11 @@ lemlib::OdomSensors sensors(&vertical_tracking_wheel,   // vertical tracking whe
                             &inertialSensor             // inertial sensor
 );
 
-lemlib::ControllerSettings lateral_controller(6,    // proportional gain (kP)
+#pragma region PID chassis
+
+lemlib::ControllerSettings lateral_controller(10,    // proportional gain (kP)
                                               0,    // integral gain (kI)
-                                              28.5, // derivative gain (kD)
+                                              30, // derivative gain (kD)
                                               3,    // anti windup
                                               1,    // small error range, in inches
                                               100,  // small error range timeout, in milliseconds
@@ -91,7 +95,7 @@ lemlib::ControllerSettings lateral_controller(6,    // proportional gain (kP)
 // angular PID controller
 lemlib::ControllerSettings angular_controller(2.77,             // proportional gain (kP)
                                               0,                // integral gain (kI)
-                                              17.5,             // derivative gain (kD)
+                                              20,             // derivative gain (kD)
                                               2.71166666666667, // anti windup
                                               1,                // small error range, in inches
                                               100,              // small error range timeout, in milliseconds
@@ -99,6 +103,8 @@ lemlib::ControllerSettings angular_controller(2.77,             // proportional 
                                               500,              // large error range timeout, in milliseconds
                                               0                 // maximum acceleration (slew)
 );
+
+#pragma endregion PID chassis
 
 lemlib::Chassis chassis(drivetrain,         // drivetrain settings
                         lateral_controller, // lateral PID settings
@@ -112,20 +118,26 @@ double previousPosition = 0;
 void wallStakeLoop(float speedMultiplier = 1)
 {
     wallStakeTargetPosition = wallStakePositions[wallStakeCurrentStage];
+    // if (wallStakeTestHold != -1) {
+    //     wallStakeTargetPosition = wallStakeTestHold;
+    // }
     // Get current position from the rotational sensor
     float angle_in_centidegrees = wallStakeRotation.get_angle();
     float angle_in_degrees = angle_in_centidegrees / 100.0;
     double current_position = angle_in_degrees;
     if (current_position > 340)
         current_position -= 360;
-    double derivative;
-    if (previousPosition != 0)
-    {
-        derivative = current_position - previousPosition;
-    }
+    // double derivative;
+    // if (previousPosition != 0)
+    // {
+    //     derivative = current_position - previousPosition;
+    // }
     // PID variables
     double error = current_position - wallStakeTargetPosition;
-    double velocity = wallStakePCoeff * error + wallStakeDCoeff * derivative;
+
+    double velocity = wallStakePID.update(error);
+
+    // double velocity = wallStakePCoeff * error + wallStakeDCoeff * derivative;
     // Apply motor power
     wallStakeMotor.move(velocity * speedMultiplier);
 
@@ -315,12 +327,10 @@ void initialize()
             pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
             pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
             pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading;
-            pros::lcd::print(4, "Hor Enc: %i", horizontal_encoder.get_position());
-            pros::lcd::print(5, "Ver Enc: %i", vertical_encoder.get_position());
-            // pros::lcd::print(3, "ldbrwn err %f", err); // wall stake error
+            pros::lcd::print(3, "ldbrwn err %f", err); // wall stake error
             // pros::lcd::print(4, "ring %s h %f", intakeOppDetected()?"opp":"---", intakeOpticalSensor.get_hue());
-            // pros::lcd::print(5, "Rotation Sensor Horizontal: %i", horizontal_encoder.get_position());
-            // pros::lcd::print(6, "Rotation Sensor Vertical: %i", vertical_encoder.get_position());
+            // pros::lcd::print(4, "Hor Enc: %i", horizontal_encoder.get_position());
+            // pros::lcd::print(5, "Ver Enc: %i", vertical_encoder.get_position());
 
             pros::delay(20);
         } });
@@ -397,9 +407,9 @@ void red_pos()
 #define part2 true
 #define part3 true
 // negative side
-#define part4 true
-#define part5 true
-#define part6 true
+#define part4 false
+#define part5 false
+#define part6 false
 
 #pragma endregion auton_skill_part_defines
 
@@ -412,20 +422,20 @@ void auton_skills()
         pros::delay(400);
         runIntake(0);
         chassis.swingToHeading(30, lemlib::DriveSide::LEFT, 500, {.minSpeed=110, .earlyExitRange=30});
-        chassis.moveToPose(-50, -16, -5, 800, {.forwards = false, .lead = 0.2, .minSpeed=100, .earlyExitRange=2});
-        chassis.moveToPoint(-50, -27, 600, {.forwards = false}, false);
+        chassis.moveToPose(-50, -16, -5, 800, {.forwards = false, .lead = 0.2, .minSpeed=120, .earlyExitRange=2});
+        chassis.moveToPoint(-50, -24, 600, {.forwards = false}, false);
         clamp_on;
         pros::delay(100);
         runIntake(1);
-        chassis.moveToPose(-24, -24, 135, 1500, {.lead = 0, .minSpeed=70}); // score ring at -24, -24
+        chassis.moveToPose(-24, -28, 135, 1100, {.lead = 0, .minSpeed=120, .earlyExitRange=2}); // score ring at -24, -24
         chassis.moveToPose(30, -48, 90, 1500, {.lead = 0.6});   // to ring
-        chassis.moveToPose(24, -48, 90, 900);
 
+        chassis.turnToHeading(90, 400, {}, false);
         resetAutonPositionWithDistance(false);
         chassis.moveToPose(24, -34, 0, 1000, {}, false);
         resetAutonPositionWithDistance(true);
 
-        chassis.moveToPose(24, -24, 0, 1000, {.lead=0});
+        chassis.moveToPose(24, -24, 0, 1000, {.lead=0, .minSpeed=100});
         pros::delay(500);
         ladybrownSetWait(LB_READY_1, 500);
     }
@@ -443,36 +453,30 @@ void auton_skills()
         runIntake(0.5);
 
         // back to middle
-        chassis.moveToPose(0, -42, 90, 2000, {.forwards = false, .lead = 0.3});
+        chassis.moveToPose(0, -42, 180, 2000, {.forwards = false, .lead = 0.3});
         ladybrownSetWait(LB_READY_1, 2000);
-        chassis.turnToHeading(180, 700);
-        ladybrownSetWait(LB_READY_1, 700);
 
         chassis.moveToPose(0, -64, 180, 1200, {.lead=0.4}); // move to score ladybrown position
         runIntake(-0.1);
         pros::delay(600);
-        runIntake(0);
+        runIntake(0.25);
 
         // score first
         chassis.moveToPoint(0, -65, 300);
-        ladybrownSetWait(LB_SCORE_MAIN, 500);
-        autonRobotShake(15, 200, 1, LB_FORWARD);
-        ladybrownSetWait(LB_FORWARD, 200);
+        ladybrownSetWait(LB_FORWARD, 600);
 
         // ready next
-        runIntake(0.25);
+        // runIntake(0.25);
         ladybrownSetWait(LB_READY_1, 700);
         runIntake(0.75);
-        ladybrownSetWait(LB_READY_1, 1200); // <-- time for ring to get into lb
+        ladybrownSetWait(LB_READY_1, 200); // <-- time for ring to get into lb
         runIntake(-0.1);
-        pros::delay(600);
-        runIntake(0);
+        // pros::delay(600);
+        // runIntake(0);
 
         // score next
         chassis.moveToPoint(0, -65, 300);
-        ladybrownSetWait(LB_SCORE_MAIN, 500);
-        autonRobotShake(15, 200, 1, LB_FORWARD);
-        ladybrownSetWait(LB_FORWARD, 200);
+        ladybrownSetWait(LB_FORWARD, 600);
 
         ladybrownSetWait(LB_REST, 200);
         chassis.moveToPose(0, -48, 180, 800, {.forwards=false, .lead = 0}); // align with rings
@@ -488,28 +492,25 @@ void auton_skills()
         }
         runIntake(0.75);
         chassis.turnToHeading(-90, 600);
-        chassis.moveToPose(-24, -48, -90, 900, {.lead=0, .minSpeed=90, .earlyExitRange=1}, false);
-        pros::delay(300);
-        chassis.moveToPose(-48, -48, -90, 1000, {.lead=0, .minSpeed=90, .earlyExitRange=1}, false);
-        pros::delay(700);
-        chassis.moveToPose(-60, -48, -90, 900, {.lead=0}, false);
-        pros::delay(300);
+        // chassis.moveToPose(-24, -48, -90, 900, {.lead=0, .minSpeed=90, .earlyExitRange=1}, false);
+        // pros::delay(200);
+        // chassis.moveToPose(-48, -48, -90, 1000, {.lead=0, .minSpeed=90, .earlyExitRange=1}, false);
+        // pros::delay(700);
+        chassis.moveToPose(-60, -48, -90, 2400, {.lead=0, .minSpeed=70}, false);
+        // pros::delay(300);
 
-        chassis.turnToHeading(180, 700, {}, false);
-        resetAutonPositionWithDistance(true);
-
-        chassis.turnToHeading(135, 600, {.minSpeed=70});
-        chassis.moveToPose(-44, -60, 135, 800, {.lead=0, .maxSpeed=90});
-        chassis.swingToHeading(90, lemlib::DriveSide::LEFT, 500);
-        chassis.moveToPose(-32, -64, 90, 500, {}, false);
+        // chassis.turnToHeading(135, 600, {.minSpeed=70});
+        chassis.moveToPose(-44, -58, 135, 500, {.lead=0, .minSpeed=90, .earlyExitRange=1});
+        chassis.swingToHeading(90, lemlib::DriveSide::LEFT, 400, {.minSpeed=90});
+        chassis.moveToPose(-42, -64, 90, 400, {}, false);
 
         resetAutonPositionWithDistance(false);
 
-        chassis.moveToPose(-57, -64, 90, 800, {.forwards=false, .lead=0, .minSpeed=80}, false);
+        chassis.moveToPose(-57, -64, 90, 800, {.forwards=false, .lead=0, .minSpeed=120}, false);
         clamp_off;
         runIntake(-0.5);
-        chassis.moveToPose(-48, -24, 0, 1400, {.lead=0});
-        chassis.turnToHeading(180, 1400, {}, false);
+        chassis.moveToPose(-48, -40, 180, 1000, {.lead=0, .minSpeed=120});
+        chassis.turnToHeading(180, 600, {}, false);
         resetAutonPositionWithDistance(true);
     }
 
@@ -548,7 +549,7 @@ void auton_skills()
         runIntake(0.5);
 
         // back to middle
-        chassis.moveToPose(0, 42, -90, 1000, {.lead = 0});
+        chassis.moveToPose(0, 42, 0, 2000, {.lead = 0});
         ladybrownSetWait(LB_READY_1, 2000);
         chassis.turnToHeading(0, 700);
         ladybrownSetWait(LB_READY_1, 700);
@@ -697,6 +698,19 @@ void opcontrol()
             doinkerArm.set_value(doinkerArmStatus);
         }
 
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B))
+        {
+            doinkerClawStatus = !doinkerClawStatus;
+            if(doinkerClawStatus){
+                doinkerClawClose.set_value(false);
+                doinkerClawOpen.set_value(true);
+            }
+            else {
+                doinkerClawOpen.set_value(false);
+                doinkerClawClose.set_value(true);
+            }
+        }
+
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y))
         {
             intakeLiftStatus = !intakeLiftStatus;
@@ -726,24 +740,24 @@ void opcontrol()
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT))
         {
-            wallStakeCurrentStage = wallStakeCurrentStage == 1 ? 2 : 1;
+            wallStakeCurrentStage = LB_READY_1;
             driveIntakeReverseStartTime = pros::millis();
         }
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN))
         {
-            wallStakeCurrentStage = 0; // Instantly reset to first stage
+            wallStakeCurrentStage = LB_REST; // Instantly reset to first stage
         }
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT))
         {
-            wallStakeCurrentStage = 4; // Instantly reset to first stage
+            wallStakeCurrentStage = LB_FORWARD; // Instantly reset to first stage
             driveIntakeReverseStartTime = pros::millis();
         }
 
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP))
         {
-            wallStakeCurrentStage = wallStakeCurrentStage == 3 ? 5 : 3;
+            wallStakeCurrentStage = wallStakeCurrentStage == LB_SCORE_MAIN ? LB_SCORE_PRE : LB_SCORE_MAIN;
             driveIntakeReverseStartTime = pros::millis();
         }
 
