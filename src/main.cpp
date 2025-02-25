@@ -25,7 +25,7 @@ pros::Distance autonResetDistanceSensor(17);
 int wallStakeCurrentStage = 0; // Start at first stage
 int wallStakePositions[] = {
     265,    // rest
-    238,    // ready 1
+    233,    // ready 1
     124,     // score main
     46,     // forward
     180     // score pre
@@ -37,9 +37,9 @@ int wallStakePositions[] = {
 #define LB_SCORE_PRE    4
 
 const int wallStakePosCount = sizeof(wallStakePositions) / sizeof(wallStakePositions[0]);
-double wallStakePCoeff = 2;
+double wallStakePCoeff = 1.5;
 double wallStakeICoeff = 0;
-double wallStakeDCoeff = 500;
+double wallStakeDCoeff = 5;
 int wallStakeTargetPosition;
 int wallStakeTestHold = -1;
 
@@ -240,7 +240,7 @@ void autonRobotShake(
 #pragma endregion quick_type
 
 bool opp_is_blue = true; //!<-- CHANGE ON UPLOAD
-int oppHueRange[2];
+int oppHueRange[2] = {190, 220}; // Example range for blue hue
 
 const int8_t INTAKE_RUNNING = 0, INTAKE_FLICK_WAIT_DISTANCE = 1, INTAKE_FLICK_AFTER_DISTANCE = 2, INTAKE_FLICK_BACKWARDS = 3;
 int8_t intakeColorSortState;
@@ -248,7 +248,8 @@ uint32_t intakeLastChangeTime;
 
 bool intakeOppDetected()
 {
-    return (intakeOpticalSensor.get_hue() > oppHueRange[0]) && (intakeOpticalSensor.get_hue() < oppHueRange[1]);
+    double hue = intakeOpticalSensor.get_hue();
+    return (hue > oppHueRange[0]) && (hue < oppHueRange[1]);
 }
 
 double distprt = 0;
@@ -259,62 +260,58 @@ void intakeColorSortLoop()
     double brightness = intakeOpticalSensor.get_brightness();
     double distance = intakeDistanceSensor.get();
 
-    pros::screen::print(pros::text_format_e_t::E_TEXT_LARGE, 0, "dist %f", distprt);
+    pros::screen::print(pros::text_format_e_t::E_TEXT_LARGE, 0, "Distance: %f, Hue: %f, Brightness: %f", distance, hue, brightness);
+    controller.set_text(0, 0, "Dist: " + std::to_string(distance) + " Hue: " + std::to_string(hue));
 
     switch (intakeColorSortState)
     {
     case INTAKE_RUNNING:
-        runIntake(0.8/*tunable number*/);
-        if (intakeOppDetected())
+        runIntake(0.8); // Run intake at default speed
+        if (intakeOppDetected() && distance < 200)
         {
             intakeColorSortState = INTAKE_FLICK_WAIT_DISTANCE;
             intakeLastChangeTime = pros::millis();
         }
         break;
+
     case INTAKE_FLICK_WAIT_DISTANCE:
-        runIntake(1);
-        distprt = distance;
-        if (distance < 130 /*tunable number*/)
-        { //* <-- distance at which the ring turns around the top
-            intakeColorSortState = INTAKE_FLICK_AFTER_DISTANCE;
-            intakeLastChangeTime = pros::millis();
-        }
-        break;
-    case INTAKE_FLICK_AFTER_DISTANCE:
-        runIntake(1);
-        if (pros::millis() - intakeLastChangeTime >= 50/*tunable number*/)
-        { //* <-- delay (ms) for waiting to start moving backwards
+        runIntake(1); // Run intake at full speed
+        if (distance < 164)
+        {
             intakeColorSortState = INTAKE_FLICK_BACKWARDS;
             intakeLastChangeTime = pros::millis();
         }
         break;
+
     case INTAKE_FLICK_BACKWARDS:
-        runIntake(-0.5/*tunable number*/);
-        if (pros::millis() - intakeLastChangeTime >= 300/*tunable number*/)
-        { //* <-- amount of time (ms) it moves backwards for
-            intakeColorSortState = INTAKE_RUNNING;
+        runIntake(-0.9); // Reverse intake to flick ring
+        if (pros::millis() - intakeLastChangeTime >= 100)
+        {
+            intakeColorSortState = INTAKE_RUNNING; // Return to running state
             intakeLastChangeTime = pros::millis();
+            controller.set_text(0, 0, "Ring sorted");
         }
         break;
+
     default:
-        runIntake(1);
+        runIntake(1); // Failsafe: keep intake running
+        controller.set_text(0, 0, "Idle");
         break;
     }
 }
-
 //-------------
 
 void initialize()
 {
     if (opp_is_blue)
     {
-        oppHueRange[0] = 200;
-        oppHueRange[1] = 230;
+        oppHueRange[0] = 190;
+        oppHueRange[1] = 220;
     }
     else
     {
-        oppHueRange[0] = 355;
-        oppHueRange[1] = 40;
+        oppHueRange[0] = 0;
+        oppHueRange[1] = 20;
     }
     pros::lcd::initialize(); // initialize brain screen
     chassis.calibrate();     // calibrate sensors
@@ -354,6 +351,116 @@ void auton_pid_tuning_lateral()
     chassis.moveToPoint(0, 24, 10000);
 }
 
+void blue_negative()
+{
+    intakeLift.set_value(true);
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    runIntakeSolo(1,INTAKE_FRONT);
+    chassis.setPose(0, 0, 0);  
+    chassis.swingToHeading(-66,DriveSide::LEFT, 800, {.maxSpeed = 127}, true); // 
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPoint(-3.85, 10.73, 200, {.forwards = true, .maxSpeed = 127}, true); // move to ring 1
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    intakeLift.set_value(false);
+    chassis.moveToPose(-10.5, -5, 0, 2000, {.forwards = false, .maxSpeed = 127}, true); //go to alliance stake
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    pros::delay(1000);
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    runIntake(1); //run intake convyer
+    pros::delay(1000); //delay before leaving alliance stake
+    chassis.moveToPoint(1.36, 19.37, 1300, {.forwards = true, .maxSpeed = 127}, true); // move near stake 1
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.turnToHeading(203.6, 500);                                            //turn toward mogo
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPoint(11,35, 1800, {.forwards = false, .maxSpeed = 127}, true); // move to stake 1 grabbing position
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    pros::delay(450); //delay before grabbing stake 1
+    clamp_on;
+
+    runIntake(0);
+    conveyorLift.move_velocity(200*0.75);
+    pros::delay(100);                 //ANTIJAM
+    frontIntake.move_velocity(200);
+    conveyorLift.move_velocity(-200*0.75);
+
+    chassis.turnToHeading(90,500);                                            //turn toward ring 2
+    chassis.moveToPoint(30,38, 700, {.forwards = true, .maxSpeed = 127,.minSpeed=100}, true);  //move to ring 2
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.turnToHeading(0,500);                                            //turn toward ring 3
+    chassis.moveToPoint(32,54, 700, {.forwards = true, .maxSpeed = 127}, true);  //grab ring 3
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPoint(30,38, 700, {.forwards = false, .maxSpeed = 127,.minSpeed=100}, true);  //move back from ring 3
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPose(41, 57, 30, 1000, {.forwards = true, .maxSpeed = 127}, true); //grab ring 4
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    pros::delay(1000);
+    frontIntake.move_velocity(0);
+    conveyorLift.move_velocity(-200*0.75);
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPose(53, 58, 46, 2000, {.forwards = true, .maxSpeed = 127}, true); //move to wallstake
+    pros::delay(2000);
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPoint(3, 52, 1200, {.forwards = false, .maxSpeed = 127,.minSpeed=127}, true);  //bar touch
+    pros::delay(200);
+    ladybrownSetWait(3, 500);  //rape position
+
+}
+
+void red_negative()
+{
+    intakeLift.set_value(true);
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    runIntakeSolo(1,INTAKE_FRONT);
+    chassis.setPose(0, 0, 0);  
+    chassis.swingToHeading(66,DriveSide::RIGHT, 800, {.maxSpeed = 127}, true); // switched to reflect
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPoint(3.85, 10.73, 200, {.forwards = true, .maxSpeed = 127}, true); // move to ring 1  reflected
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    intakeLift.set_value(false);
+    chassis.moveToPose(13, -4.5, 0, 2000, {.forwards = false, .maxSpeed = 127}, true); //go to alliance stake reflected
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    pros::delay(1000);
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    runIntake(1); //run intake convyer
+    pros::delay(1000); //delay before leaving alliance stake
+    chassis.moveToPoint(-1.36, 19.37, 1300, {.forwards = true, .maxSpeed = 127}, true); // move near stake 1 reflected
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.turnToHeading(-203.6, 500);                                            //turn toward mogo switched to reflect
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPoint(-11,35, 1800, {.forwards = false, .maxSpeed = 127}, true); // move to stake 1 grabbing position reflected
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    pros::delay(450); //delay before grabbing stake 1
+    clamp_on;
+
+    runIntake(0);
+    conveyorLift.move_velocity(200*0.75);
+    pros::delay(100);                 //ANTIJAM
+    frontIntake.move_velocity(200);
+    conveyorLift.move_velocity(-200*0.75);
+
+    chassis.turnToHeading(-90,500);  //switched                                          //turn toward ring 2
+    chassis.moveToPoint(-30,38, 700, {.forwards = true, .maxSpeed = 127,.minSpeed=100}, true);  //move to ring 2 - switched
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.turnToHeading(0,500);                                            //turn toward ring 3
+    chassis.moveToPoint(-34,59, 700, {.forwards = true, .maxSpeed = 127}, true);  //grab ring 3
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPoint(-30,43, 700, {.forwards = false, .maxSpeed = 127,.minSpeed=100}, true);  //move back from ring 3 - switched
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPose(-39, 63, -30, 1000, {.forwards = true, .maxSpeed = 127}, true); //grab ring 4 - switched angle as well
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    pros::delay(1200);
+    frontIntake.move_velocity(0);
+    conveyorLift.move_velocity(-200*0.75);
+    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPose(-53, 58, -46, 2000, {.forwards = true, .maxSpeed = 127}, true); //move to wallstake - switched angle as well
+    pros::delay(2000);
+    ladybrownSetWait(-4, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPoint(-3, 52, 1200, {.forwards = false, .maxSpeed = 127,.minSpeed=127}, true);  //bar touch - switched
+    pros::delay(200);
+    ladybrownSetWait(3, 500);  //rape position
+
+}
+
 void red_pos()
 {
     runIntakeSolo(1,INTAKE_FRONT);
@@ -373,31 +480,43 @@ void red_pos()
 
     chassis.turnToHeading(202.1, 400,{.direction = dir_cw});                                            // 180 turn   //TESTED-WORKING TO HERE
     chassis.moveToPoint(14, 32.5, 950, {.forwards = false, .maxSpeed = 100}, true); // move to mogo 1
-    pros::delay(1050);
-    clamp_on;
+    pros::delay( 1050);
+    clamp_on;  //clamp mogo 1
 
     // runIntakeSolo(-1,INTAKE_CONVEYOR);
     // pros::delay(50);
     ladybrownSetWait(5, 500);
-    runIntake(1);
+    runIntake(1); //score ring 1
 
     pros::delay(900);
-    chassis.turnToHeading(31, 800,{.direction = dir_ccw});
+    chassis.turnToHeading(31, 800,{.direction = dir_ccw});  //180 turn toward wall stake
     pros::delay(500);
-    runIntake(0);
+    runIntake(0); //stop intake after scored
     clamp_off;
-    chassis.turnToHeading(35, 300,{.direction = dir_cw});
-    chassis.moveToPose(21, 40,80, 1000, {.forwards = true, .maxSpeed = 100}, false);//this is wall stake mech
-    wallStakeMotor.move_velocity(200);
+    chassis.turnToHeading(35, 300,{.direction = dir_cw});  //turn toward wallstake
+    chassis.moveToPose(21, 40,80, 1000, {.forwards = true, .maxSpeed = 100}, false); //go to wallstake
+    wallStakeMotor.move_velocity(200); //score ladybrown
     pros::delay(700);
-    wallStakeMotor.move_velocity(-150);
-    chassis.moveToPoint(-28, 37.3, 1600, {.forwards = false, .maxSpeed = 127}, false);
+    wallStakeMotor.move_velocity(-150); //ladybrown back up
+    chassis.moveToPoint(-28, 37.3, 1600, {.forwards = false, .maxSpeed = 127}, false); 
     wallStakeMotor.move_velocity(0);
     pros::delay(200);
     clamp_on;
-    chassis.moveToPoint(-2, -13, 2500, {.forwards = true, .maxSpeed = 127}, false);
+    runIntakeSolo(-1,INTAKE_CONVEYOR);
+    pros::delay(50);
     runIntake(1);
+    chassis.moveToPoint(-2, -13, 2500, {.forwards = true, .maxSpeed = 127}, false); //move to grab ring
     wallStakeMotor.move_velocity(0);
+    doinkerClawOpen.set_value(false);    //close doinker claw while sweep
+    doinkerClawClose.set_value(true);
+    doinkerArm.set_value(true);  //doinker down
+    chassis.turnToHeading(-4.5, 1000,  {.direction = dir_ccw});  //turn for sweep
+    pros::delay(900);
+    doinkerArm.set_value(false); //doinker up
+    runIntake(0); //stop intake
+    runIntakeSolo(1, INTAKE_CONVEYOR);
+    chassis.moveToPoint(-15.65, 37.55, 2500, {.forwards = true, .maxSpeed = 127}, false); //go to bar
+    wallStakeMotor.move_velocity(200); //touch bar with ladybrown
 };
 
 #pragma region auton_skill_part_defines
@@ -722,8 +841,8 @@ void opcontrol()
         }
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
         {
-            // intakeColorSortLoop(); // uncomment if enabling color sort
-            runIntake(1); // comment if enabling color sort
+            intakeColorSortLoop(); // uncomment if enabling color sort
+            // runIntake(1); // comment if enabling color sort
         }
         else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2))
         {
