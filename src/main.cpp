@@ -172,14 +172,19 @@ void runIntakeSolo(float direction, int8_t which)
 {
     if (which == INTAKE_FRONT)
     {
-        frontIntake.move_velocity(600 * direction);
+        frontIntake.move_velocity(200 * direction);
         conveyorLift.move_velocity(0);
     }
     else if (which == INTAKE_CONVEYOR)
     {
         frontIntake.move_velocity(0);
-        conveyorLift.move_velocity(-600 * direction);
+        conveyorLift.move_velocity(-200 * direction);
     }
+}
+
+void runIntakeDiffSpeed(float front_direction, float conveyor_direction) {
+    frontIntake.move_velocity(200 * front_direction);
+    conveyorLift.move_velocity(-200 * conveyor_direction);
 }
 
 #define intakeDown intakeLift.set_value(false);
@@ -235,6 +240,7 @@ void autonRobotShake(
         if (ladybrownCycle != -1) ladybrownSetWait(ladybrownCycle, timeout);
     }
     chassis.turnToHeading(baseAngle, resetTimeout, params, resetAsync);
+    if (ladybrownCycle != -1) ladybrownSetWait(ladybrownCycle, timeout);
 }
 
 #pragma endregion quick_type
@@ -540,23 +546,18 @@ void auton_skills()
         runIntake(1);
         pros::delay(400);
         runIntake(0);
-        chassis.swingToHeading(30, lemlib::DriveSide::LEFT, 500, {.minSpeed=110, .earlyExitRange=30});
-        chassis.moveToPose(-50, -16, -5, 800, {.forwards = false, .lead = 0.2, .minSpeed=120, .earlyExitRange=2});
+        chassis.swingToHeading(30, lemlib::DriveSide::LEFT, 500, {.minSpeed=127, .earlyExitRange=50});
+        chassis.moveToPose(-50, -16, -5, 800, {.forwards = false, .lead = 0.2, .minSpeed=127, .earlyExitRange=2});
         chassis.moveToPoint(-50, -24, 600, {.forwards = false}, false);
         clamp_on;
-        pros::delay(100);
         runIntake(1);
-        chassis.moveToPose(-24, -28, 135, 1100, {.lead = 0, .minSpeed=120, .earlyExitRange=2}); // score ring at -24, -24
-        chassis.moveToPose(30, -48, 90, 1500, {.lead = 0.6});   // to ring
+        chassis.moveToPose(-24, -28, 135, 1100, {.lead = 0, .minSpeed=127, .earlyExitRange=3}); // score ring at -24, -24
+        chassis.moveToPose(30, -48, 90, 1200, {.lead = 0.6, .minSpeed=40, .earlyExitRange=2});   // to ring
 
-        chassis.turnToHeading(90, 400, {}, false);
+        chassis.turnToHeading(90, 200, {}, false);
         resetAutonPositionWithDistance(false);
-        chassis.moveToPose(24, -34, 0, 1000, {}, false);
-        resetAutonPositionWithDistance(true);
 
-        chassis.moveToPose(24, -24, 0, 1000, {.lead=0, .minSpeed=100});
-        pros::delay(500);
-        ladybrownSetWait(LB_READY_1, 500);
+        chassis.moveToPose(38, -48, 90, 1000, {.lead=0, .minSpeed=100});
     }
     if (part2)
     {
@@ -569,36 +570,31 @@ void auton_skills()
             runIntake(1);
         }
 
-        runIntake(0.5);
-
         // back to middle
-        chassis.moveToPose(0, -42, 180, 2000, {.forwards = false, .lead = 0.3});
-        ladybrownSetWait(LB_READY_1, 2000);
-
-        chassis.moveToPose(0, -64, 180, 1200, {.lead=0.4}); // move to score ladybrown position
-        runIntake(-0.1);
-        pros::delay(600);
-        runIntake(0.25);
+        chassis.moveToPoint(16, -42, 1000, {.forwards = false, .minSpeed=60, .earlyExitRange=6});
+        pros::delay(200);
+        ladybrownSetWait(LB_READY_1, 800);
+        chassis.moveToPose(0, -42, 180, 600, {.forwards = false, .lead=0});
+        ladybrownSetWait(LB_READY_1, 800);
 
         // score first
-        chassis.moveToPoint(0, -65, 300);
-        ladybrownSetWait(LB_FORWARD, 600);
+        chassis.moveToPose(0, -64, 180, 1200, {.lead=0.4}); // move to score ladybrown position
+        chassis.waitUntil(16);
+        runIntakeDiffSpeed(0.5, -0.1);
+        autonRobotShake(10, 200, 2, LB_FORWARD);
 
         // ready next
-        // runIntake(0.25);
-        ladybrownSetWait(LB_READY_1, 700);
         runIntake(0.75);
-        ladybrownSetWait(LB_READY_1, 200); // <-- time for ring to get into lb
-        runIntake(-0.1);
-        // pros::delay(600);
-        // runIntake(0);
+        chassis.moveToPose(0, -60, 180, 900, {.forwards=false});
+        ladybrownSetWait(LB_READY_1, 1300); // <-- time for ring to get into lb
 
         // score next
-        chassis.moveToPoint(0, -65, 300);
-        ladybrownSetWait(LB_FORWARD, 600);
+        chassis.moveToPose(0, -64, 180, 1200, {.lead=0.4}); // move to score ladybrown position
+        runIntake(-0.1);
+        autonRobotShake(10, 200, 2, LB_FORWARD);
 
         ladybrownSetWait(LB_REST, 200);
-        chassis.moveToPose(0, -48, 180, 800, {.forwards=false, .lead = 0}); // align with rings
+        chassis.moveToPose(0, -48, 180, 600, {.forwards=false, .lead = 0}); // align with rings
         ladybrownSetWait(LB_REST, 800);
     }
     if (part3)
@@ -609,23 +605,18 @@ void auton_skills()
             clamp_on;
             runIntake(1);
         }
-        runIntake(0.75);
+        runIntake(1);
         chassis.turnToHeading(-90, 600);
-        // chassis.moveToPose(-24, -48, -90, 900, {.lead=0, .minSpeed=90, .earlyExitRange=1}, false);
-        // pros::delay(200);
-        // chassis.moveToPose(-48, -48, -90, 1000, {.lead=0, .minSpeed=90, .earlyExitRange=1}, false);
-        // pros::delay(700);
-        chassis.moveToPose(-60, -48, -90, 2400, {.lead=0, .minSpeed=70}, false);
-        // pros::delay(300);
-
-        // chassis.turnToHeading(135, 600, {.minSpeed=70});
+        chassis.moveToPose(-42, -48, -90, 1700, {.lead=0, .minSpeed=70});
+        chassis.moveToPose(-60, -48, -90, 800, {.lead=0, .minSpeed=70}, false);
         chassis.moveToPose(-44, -58, 135, 500, {.lead=0, .minSpeed=90, .earlyExitRange=1});
-        chassis.swingToHeading(90, lemlib::DriveSide::LEFT, 400, {.minSpeed=90});
-        chassis.moveToPose(-42, -64, 90, 400, {}, false);
+        chassis.moveToPose(-30, -68, 90, 600, {.lead=0.2, .minSpeed=127});
+
+        chassis.turnToHeading(90, 200, {}, false);
 
         resetAutonPositionWithDistance(false);
 
-        chassis.moveToPose(-57, -64, 90, 800, {.forwards=false, .lead=0, .minSpeed=120}, false);
+        chassis.moveToPose(-57, -64, 90, 800, {.forwards=false, .lead=0, .minSpeed=127}, false);
         clamp_off;
         runIntake(-0.5);
         chassis.moveToPose(-48, -40, 180, 1000, {.lead=0, .minSpeed=120});
