@@ -266,9 +266,6 @@ void intakeColorSortLoop()
     double brightness = intakeOpticalSensor.get_brightness();
     double distance = intakeDistanceSensor.get();
 
-    pros::screen::print(pros::text_format_e_t::E_TEXT_LARGE, 0, "Distance: %f, Hue: %f, Brightness: %f", distance, hue, brightness);
-    controller.set_text(0, 0, "Dist: " + std::to_string(distance) + " Hue: " + std::to_string(hue));
-
     switch (intakeColorSortState)
     {
     case INTAKE_RUNNING:
@@ -309,6 +306,7 @@ void intakeColorSortLoop()
 
 void initialize()
 {
+    intakeUp;
     if (opp_is_blue)
     {
         oppHueRange[0] = 190;
@@ -347,7 +345,6 @@ void competition_initialize() {};
 
 void auton_init()
 {
-    // initiatlize ladybrown
     intakeDown;
 }
 
@@ -414,57 +411,71 @@ void blue_negative()
 
 void red_negative()
 {
+    intakeColorSortLoop();
     intakeLift.set_value(true);
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
     runIntakeSolo(1,INTAKE_FRONT);
     chassis.setPose(0, 0, 0);  
     chassis.swingToHeading(66,DriveSide::RIGHT, 800, {.maxSpeed = 127}, true); // switched to reflect
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
     chassis.moveToPoint(3.85, 10.73, 200, {.forwards = true, .maxSpeed = 127}, true); // move to ring 1  reflected
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
     intakeLift.set_value(false);
+    conveyorLift.move_velocity(-25);
     chassis.moveToPose(13, -4.5, 0, 2000, {.forwards = false, .maxSpeed = 127}, true); //go to alliance stake reflected
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
     pros::delay(1000);
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
-    runIntake(1); //run intake convyer
-    pros::delay(1000); //delay before leaving alliance stake
-    chassis.moveToPoint(-1.36, 19.37, 1300, {.forwards = true, .maxSpeed = 127}, true); // move near stake 1 reflected
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    // runIntake(1); //run intake convyer
+
+    intakeColorSortLoop();
+
+    pros::delay(800); //delay before leaving alliance stake
+    chassis.moveToPoint(-1.36, 13.37, 1100, {.forwards = true, .maxSpeed = 127}, true); // move near stake 1 reflected
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
     chassis.turnToHeading(-203.6, 500);                                            //turn toward mogo switched to reflect
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
-    chassis.moveToPoint(-11,35, 1800, {.forwards = false, .maxSpeed = 127}, true); // move to stake 1 grabbing position reflected
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
-    pros::delay(450); //delay before grabbing stake 1
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPoint(-11,35, 1650, {.forwards = false, .maxSpeed = 127}, true); // move to stake 1 grabbing position reflected
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    pros::delay(350); //delay before grabbing stake 1
     clamp_on;
 
     runIntake(0);
     conveyorLift.move_velocity(200*0.75);
     pros::delay(100);                 //ANTIJAM
-    frontIntake.move_velocity(200);
-    conveyorLift.move_velocity(-200*0.75);
+    intakeColorSortLoop();
 
     chassis.turnToHeading(-90,500);  //switched                                          //turn toward ring 2
-    chassis.moveToPoint(-30,38, 700, {.forwards = true, .maxSpeed = 127,.minSpeed=100}, true);  //move to ring 2 - switched
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
-    chassis.turnToHeading(0,500);                                            //turn toward ring 3
-    chassis.moveToPoint(-34,59, 700, {.forwards = true, .maxSpeed = 127}, true);  //grab ring 3
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
-    chassis.moveToPoint(-30,43, 700, {.forwards = false, .maxSpeed = 127,.minSpeed=100}, true);  //move back from ring 3 - switched
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
-    chassis.moveToPose(-39, 63, -30, 1000, {.forwards = true, .maxSpeed = 127}, true); //grab ring 4 - switched angle as well
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
-    pros::delay(1200);
-    frontIntake.move_velocity(0);
-    conveyorLift.move_velocity(-200*0.75);
-    ladybrownSetWait(5, 500);  //do this after each chassis movement to keep it up
-    chassis.moveToPose(-53, 58, -46, 2000, {.forwards = true, .maxSpeed = 127}, true); //move to wallstake - switched angle as well
-    pros::delay(2000);
-    ladybrownSetWait(-4, 500);  //do this after each chassis movement to keep it up
-    chassis.moveToPoint(-3, 52, 1200, {.forwards = false, .maxSpeed = 127,.minSpeed=127}, true);  //bar touch - switched
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPoint(-40,38, 800, {.forwards = true, .maxSpeed = 127,.minSpeed=100}, true);  //move to ring 2 - switched
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    chassis.turnToHeading(0,500);  //switched                                          //turn toward ring 2
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPoint(-52.614, 47.3, 1000, {.forwards = true, .maxSpeed = 127}, true); //go to ladybrown position
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    chassis.swingToHeading(-46.5,DriveSide::LEFT, 800, {.maxSpeed = 127}, true); // switched to reflect
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    pros::delay(300);
+    ladybrownSetWait(3, 500);  //do this after each chassis movement to keep it up
     pros::delay(200);
-    ladybrownSetWait(3, 500);  //rape position
+    chassis.moveToPoint(-48, 40, 1000, {.forwards = false, .maxSpeed = 127}, true); //go back after ladybrown
+    chassis.moveToPoint(-47, 45.5, 1000, {.forwards = true, .maxSpeed = 127}, true); //go to ring 3
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    chassis.swingToHeading(66,DriveSide::RIGHT, 500, {.maxSpeed = 127}, true); // switched to reflec    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    chassis.moveToPoint(-7, 43, 700, {.forwards = true, .maxSpeed = 127, .minSpeed = 127}, true); //go to ring 4 and bar touch
+    ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    chassis.turnToHeading(53,500);  //switched                                          //turn toward ring 2
+    pros::delay(800);
+    ladybrownSetWait(3, 500);  //do this after each chassis movement to keep it up
 
+    // ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    // chassis.moveToPose(-53, 58, -46, 2000, {.forwards = true, .maxSpeed = 127}, true); //move to wallstake - switched angle as well
+    // pros::delay(2000);
+    // ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
+    // chassis.moveToPoint(-3, 52, 1200, {.forwards = false, .maxSpeed = 127,.minSpeed=127}, true);  //bar touch - switched
+    // pros::delay(200);
+    // ladybrownSetWait(4, 500);  //rape position
 }
 
 void red_pos()
