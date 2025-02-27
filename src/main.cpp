@@ -539,13 +539,16 @@ void red_pos()
 #pragma region auton_skill_part_defines
 
 // positive side
-#define part1 true
-#define part2 true
-#define part3 true
+#define part1 false
+#define part2 false
+#define part3 false
 // negative side
-#define part4 true
-#define part5 true
-#define part6 true
+#define part4 false
+#define part5 false
+#define part6 false
+// to right
+#define part7 false // from tl corner to stake at 48,0
+#define part8 true
 
 #pragma endregion auton_skill_part_defines
 
@@ -717,6 +720,53 @@ void auton_skills()
         runIntake(-0.5);
 
         chassis.moveToPose(-48, 48, 135, 1000, {.lead=0, .minSpeed=120});
+    }
+    if (part7) {
+        if (!part6) {
+            chassis.setPose(-48, 48, 135);
+        }
+        runIntake(1);
+        chassis.moveToPose(20, -20, 135, 2000, {.lead=0, .minSpeed=100, .earlyExitRange=3});
+        chassis.waitUntil(60);
+        runIntakeSolo(1, INTAKE_FRONT);
+        chassis.moveToPose(24, -24, -135, 1000, {.lead=0, .minSpeed=40, .earlyExitRange=4});
+        chassis.moveToPose(38, -10, -135, 1000, {.forwards=false, .minSpeed=127});
+        chassis.moveToPoint(52, 0, 400, {.forwards=false}, false);
+        clamp_on;
+        runIntake(1);
+        chassis.moveToPose(45, -3, -135, 1000, {.minSpeed=40});
+    }
+    if (part8) {
+        if (!part7) {
+            chassis.setPose(48, 0, -135);
+        }
+        if (part7) {
+            chassis.waitUntilDone();
+            clamp_off;
+        }
+        pros::delay(800);
+        runIntake(0);
+        chassis.moveToPose(40, -12, -60, 1500, {.lead=0, .minSpeed=127});
+        chassis.moveToPose(50, -18, -60, 1000, {.forwards=false, .lead=0, .minSpeed=80});
+        chassis.moveToPose(54, -18, -60, 1000, {.forwards=false, .lead=0}, false);
+        clamp_on;
+        runIntake(1);
+        chassis.moveToPose(58, -41, 160, 2000, {.lead=0});
+        chassis.moveToPose(46, -34, 110, 1000, {.forwards=false, .minSpeed=127, .earlyExitRange=3});
+        pros::delay(500);
+        runIntake(0);
+        chassis.turnToHeading(-45, 1000, {.direction=dir_cw, .minSpeed=127, .earlyExitRange=20});
+        chassis.moveToPose(61, -52, -20, 3000, {.forwards=false, .lead=0, .minSpeed=127, .earlyExitRange=2}, false);
+        clamp_off;
+
+        runIntake(1);
+        chassis.moveToPose(48, -60, -90, 1000, {.lead=0, .minSpeed=127, .earlyExitRange=3});
+        chassis.moveToPose(30, -60, -90, 1000, {.minSpeed=127, .earlyExitRange=2});
+        runIntake(0);
+        chassis.turnToHeading(180, 600, {.minSpeed=100});
+        chassis.moveToPose(46, -2, -135, 3000, {.forwards=false, .lead=0.1, .minSpeed=127, .earlyExitRange=1}, false);
+        chassis.moveToPose(48, 0, -135, 3000, {.forwards=false, .lead=0, .minSpeed=127, .earlyExitRange=1}, false);
+        clamp_on;
     }
 }
 
