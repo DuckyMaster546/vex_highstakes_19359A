@@ -437,13 +437,14 @@ void red_negative()
     ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
     chassis.moveToPoint(-11,35, 1650, {.forwards = false, .maxSpeed = 127}, true); // move to stake 1 grabbing position reflected
     ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
-    pros::delay(350); //delay before grabbing stake 1
+    pros::delay(450); //delay before grabbing stake 1
     clamp_on;
 
-    runIntake(0);
+     runIntake(0);
     conveyorLift.move_velocity(200*0.75);
     pros::delay(100);                 //ANTIJAM
-    intakeColorSortLoop();
+    frontIntake.move_velocity(200);
+    conveyorLift.move_velocity(-200*0.55);
 
     chassis.turnToHeading(-90,500);  //switched                                          //turn toward ring 2
     ladybrownSetWait(4, 500);  //do this after each chassis movement to keep it up
@@ -820,7 +821,8 @@ void autonomous()
     // auton_curve_test();
     // auton_ladybrown_move_test();
     // red_pos();
-    auton_skills();
+    // auton_skills();
+    red_negative();
 };
 
 #pragma endregion autonomous
