@@ -550,6 +550,7 @@ void red_pos()
 // to right
 #define part7 false // from tl corner to stake at 48,0
 #define part8 true
+#define part9 false
 
 #pragma endregion auton_skill_part_defines
 
@@ -747,27 +748,55 @@ void auton_skills()
         }
         pros::delay(800);
         runIntake(0);
-        chassis.moveToPose(40, -12, -60, 1500, {.lead=0, .minSpeed=127});
-        chassis.moveToPose(50, -18, -60, 1000, {.forwards=false, .lead=0, .minSpeed=80});
-        chassis.moveToPose(54, -18, -60, 1000, {.forwards=false, .lead=0}, false);
+
+        chassis.moveToPose(40, -12, -60, 900, {.lead=0, .minSpeed=127, .earlyExitRange=4});
+        chassis.moveToPose(56, -22, -60, 600, {.forwards=false, .lead=0, .minSpeed=110, .earlyExitRange=3});
+        ladybrownSetWait(LB_READY_1, 1000);
         clamp_on;
-        runIntake(1);
-        chassis.moveToPose(58, -41, 160, 2000, {.lead=0});
-        chassis.moveToPose(46, -34, 110, 1000, {.forwards=false, .minSpeed=127, .earlyExitRange=3});
-        pros::delay(500);
-        runIntake(0);
-        chassis.turnToHeading(-45, 1000, {.direction=dir_cw, .minSpeed=127, .earlyExitRange=20});
-        chassis.moveToPose(61, -52, -20, 3000, {.forwards=false, .lead=0, .minSpeed=127, .earlyExitRange=2}, false);
-        clamp_off;
 
         runIntake(1);
-        chassis.moveToPose(48, -60, -90, 1000, {.lead=0, .minSpeed=127, .earlyExitRange=3});
-        chassis.moveToPose(30, -60, -90, 1000, {.minSpeed=127, .earlyExitRange=2});
-        runIntake(0);
-        chassis.turnToHeading(180, 600, {.minSpeed=100});
-        chassis.moveToPose(46, -2, -135, 3000, {.forwards=false, .lead=0.1, .minSpeed=127, .earlyExitRange=1}, false);
-        chassis.moveToPose(48, 0, -135, 3000, {.forwards=false, .lead=0, .minSpeed=127, .earlyExitRange=1}, false);
+        chassis.turnToHeading(180, 700, {.minSpeed=70, .earlyExitRange=3});
+        ladybrownSetWait(LB_READY_1, 700);
+        chassis.moveToPose(59, -44, 170, 1000, {.lead=0, .minSpeed=100}); // get first red ring
+        ladybrownSetWait(LB_READY_1, 1000);
+        chassis.turnToHeading(-135, 400, {.minSpeed=100, .earlyExitRange=10});
+        ladybrownSetWait(LB_READY_1, 400);
+        chassis.swingToHeading(-135, lemlib::DriveSide::RIGHT, 400, {.minSpeed=100});
+        ladybrownSetWait(LB_READY_1, 400);
+        chassis.moveToPose(48, -60, -135, 700, {.lead=0.1, .minSpeed=100, .earlyExitRange=2}); // get next red ring
+        ladybrownSetWait(LB_READY_1, 700);
+        chassis.moveToPose(52, -59, -30, 700, {.forwards=false, .lead=0.3, .minSpeed=100, .earlyExitRange=2});
+        ladybrownSetWait(LB_READY_1, 700);
+
+        // chassis.turnToHeading(-45, 500, {.minSpeed=127, .earlyExitRange=20});
+        // ladybrownSetWait(LB_READY_1, 500);
+        clamp_off;
+        runIntake(-0.5);
+
+        // move back up to mogo
+        chassis.moveToPose(46, -2, -135, 2000, {.forwards=false, .lead=0.1, .minSpeed=127, .earlyExitRange=6});
+        ladybrownSetWait(LB_READY_1, 500);
+        runIntake(1);
+        ladybrownSetWait(LB_READY_1, 1500);
+        chassis.moveToPose(51, 3, -135, 500, {.forwards=false, .lead=0, .minSpeed=127, .earlyExitRange=1});
+        ladybrownSetWait(LB_READY_1, 500);
         clamp_on;
+        chassis.turnToHeading(90, 700);
+        chassis.moveToPose(56, 0, 90, 800, {.lead=0, .minSpeed=40, .earlyExitRange=2});
+        pros::delay(200);
+        runIntake(-0.1);
+        ladybrownSetWait(LB_FORWARD, 300);
+        runIntake(1);
+        ladybrownSetWait(LB_FORWARD, 300);
+    }
+    if (part9) {
+        if (!part8) {
+            chassis.setPose(48, 0, -135);
+        }
+        chassis.turnToHeading(-45, 800, {.minSpeed=127, .earlyExitRange=10});
+        chassis.moveToPose(26, 24, -30, 1000, {.lead=0.2, .minSpeed=127, .earlyExitRange=3});
+        runIntake(1);
+        chassis.moveToPose(40, 60, 90, 1000, {.lead=0.4, .minSpeed=127});
     }
 }
 
@@ -821,8 +850,8 @@ void autonomous()
     // auton_curve_test();
     // auton_ladybrown_move_test();
     // red_pos();
-    // auton_skills();
-    red_negative();
+    auton_skills();
+    // red_negative();
 };
 
 #pragma endregion autonomous
