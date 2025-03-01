@@ -740,43 +740,40 @@ void auton_skills()
 
         chassis.moveToPose(40, -12, -60, 900, {.lead=0, .minSpeed=127, .earlyExitRange=4});
         chassis.moveToPose(56, -22, -60, 600, {.forwards=false, .lead=0, .minSpeed=110, .earlyExitRange=3});
-        ladybrownSetWait(LB_READY_1, 1000);
+        ladybrownSetWait(LB_READY_1, 700);
         clamp_on;
+        pros::delay(100);
 
         runIntake(1);
         chassis.turnToHeading(180, 700, {.minSpeed=70, .earlyExitRange=3});
         ladybrownSetWait(LB_READY_1, 700);
         chassis.moveToPose(59, -44, 170, 1000, {.lead=0, .minSpeed=100}); // get first red ring
         ladybrownSetWait(LB_READY_1, 1000);
-        chassis.turnToHeading(-135, 400, {.minSpeed=100, .earlyExitRange=10});
-        ladybrownSetWait(LB_READY_1, 400);
-        chassis.swingToHeading(-135, lemlib::DriveSide::RIGHT, 400, {.minSpeed=100});
-        ladybrownSetWait(LB_READY_1, 400);
-        chassis.moveToPose(48, -60, -135, 700, {.lead=0.1, .minSpeed=100, .earlyExitRange=2}); // get next red ring
+        chassis.moveToPose(48, -59, -90, 700, {.lead=0, .minSpeed=100, .earlyExitRange=2}); // get next red ring
         ladybrownSetWait(LB_READY_1, 700);
-        chassis.moveToPose(52, -59, -30, 700, {.forwards=false, .lead=0.3, .minSpeed=100, .earlyExitRange=2});
+        chassis.moveToPose(58, -59, 0, 1000, {.forwards=false, .lead=0.3, .minSpeed=100, .earlyExitRange=2});
         ladybrownSetWait(LB_READY_1, 700);
 
-        // chassis.turnToHeading(-45, 500, {.minSpeed=127, .earlyExitRange=20});
-        // ladybrownSetWait(LB_READY_1, 500);
         clamp_off;
-        runIntake(-0.5);
+
+        chassis.moveToPose(57, -56, 0, 800, {}, false);
+        resetAutonPositionWithDistance(true);
+        pros::delay(300);
+
+        chassis.turnToHeading(180, 600, {.minSpeed=127, .earlyExitRange=1});
 
         // move back up to mogo
-        chassis.moveToPose(46, -2, -135, 2000, {.forwards=false, .lead=0.1, .minSpeed=127, .earlyExitRange=6});
+        chassis.moveToPose(57, -8, -180, 1200, {.forwards=false, .lead=0.1, .minSpeed=127, .earlyExitRange=6});
+        ladybrownSetWait(LB_READY_1, 1200);
+        chassis.moveToPose(57, 3, 180, 500, {.forwards=false, .lead=0, .minSpeed=40, .earlyExitRange=1});
         ladybrownSetWait(LB_READY_1, 500);
-        runIntake(1);
-        ladybrownSetWait(LB_READY_1, 1500);
-        chassis.moveToPose(51, 3, -135, 500, {.forwards=false, .lead=0, .minSpeed=127, .earlyExitRange=1});
-        ladybrownSetWait(LB_READY_1, 500);
+
         clamp_on;
-        chassis.turnToHeading(90, 700);
-        chassis.moveToPose(56, 0, 90, 800, {.lead=0, .minSpeed=40, .earlyExitRange=2});
-        pros::delay(200);
+
+        chassis.moveToPose(53, 0, 90, 1200, {.forwards=false, .lead=0}, false);
         runIntake(-0.1);
-        ladybrownSetWait(LB_FORWARD, 300);
+        ladybrownSetWait(LB_FORWARD, 1200);
         runIntake(1);
-        ladybrownSetWait(LB_FORWARD, 300);
     }
     if (part9) {
         if (!part8) {
@@ -838,8 +835,8 @@ void autonomous()
     // auton_tuning_lateral();
     // auton_curve_test();
     // auton_ladybrown_move_test();
-    red_pos();
-    // auton_skills();
+    // red_pos();
+    auton_skills();
     // red_negative();
 };
 
