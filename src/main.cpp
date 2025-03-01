@@ -440,7 +440,7 @@ void red_negative()
     pros::delay(450); //delay before grabbing stake 1
     clamp_on;
 
-     runIntake(0);
+    runIntake(0);
     conveyorLift.move_velocity(200*0.75);
     pros::delay(100);                 //ANTIJAM
     frontIntake.move_velocity(200);
@@ -481,60 +481,49 @@ void red_negative()
 
 void red_pos()
 {
+    doinker_down;
+    doinker_open;
+    chassis.setPose(0, 0, -25.52);                                                     // reset odometry
     runIntakeSolo(1,INTAKE_FRONT);
     doinkerClawOpen.set_value(true);                                              // open doinker claw at start
-    chassis.setPose(0, 0, 0);                                                     // reset odometry
-    chassis.moveToPoint(0, 38, 1000, {.forwards = true, .maxSpeed = 127}, true); // move to goal rush
-    doinker_down;
-    pros::delay(900);
-    doinker_close;
-    chassis.moveToPoint(3, 10, 900, {.forwards = false, .maxSpeed = 127}, true); // move back with mogo
-    pros::delay(1000);
-    doinker_open;
-    chassis.moveToPoint(1, 7, 500, {.forwards = false, .maxSpeed = 127}, true); // move back after mogo
+    chassis.moveToPoint(-11.096, 24.047, 750, {.forwards = true, .maxSpeed = 127,.minSpeed=127}, true); // move to goal rush
+    ladybrownSetWait(4,750);
     pros::delay(400);
-
-    doinker_up;
-
-    chassis.turnToHeading(202.1, 400,{.direction = dir_cw});                                            // 180 turn   //TESTED-WORKING TO HERE
-    chassis.moveToPoint(14, 32.5, 950, {.forwards = false, .maxSpeed = 100}, true); // move to mogo 1
-    pros::delay( 1050);
-    clamp_on;  //clamp mogo 1
-
-    // runIntakeSolo(-1,INTAKE_CONVEYOR);
-    // pros::delay(50);
-    ladybrownSetWait(5, 500);
-    runIntake(1); //score ring 1
-
-    pros::delay(900);
-    chassis.turnToHeading(31, 800,{.direction = dir_ccw});  //180 turn toward wall stake
+    doinker_close;
+    chassis.moveToPoint(-10, 12,900, {.forwards = false, .maxSpeed = 127,.minSpeed=127}, true); // move back with mogo
+    ladybrownSetWait(4,1000);
+    doinker_open;
     pros::delay(500);
-    runIntake(0); //stop intake after scored
-    clamp_off;
-    chassis.turnToHeading(35, 300,{.direction = dir_cw});  //turn toward wallstake
-    chassis.moveToPose(21, 40,80, 1000, {.forwards = true, .maxSpeed = 100}, false); //go to wallstake
-    wallStakeMotor.move_velocity(200); //score ladybrown
-    pros::delay(700);
-    wallStakeMotor.move_velocity(-150); //ladybrown back up
-    chassis.moveToPoint(-28, 37.3, 1600, {.forwards = false, .maxSpeed = 127}, false); 
-    wallStakeMotor.move_velocity(0);
-    pros::delay(200);
+    chassis.moveToPoint(-10, 10, 500, {.forwards = false, .maxSpeed = 127,.minSpeed=127}, true); // moce back to realse goal
+    ladybrownSetWait(4,500);
+    doinker_up;
+    pros::delay(150);
+    chassis.turnToHeading(180,500);  //switched                                          //turn toward ring 2
+    chassis.moveToPoint(-4, 22,600, {.forwards = false, .maxSpeed = 127,.minSpeed=90}, true); // moce back to realse goal
+    ladybrownSetWait(4,1000);
+    pros::delay(500);
     clamp_on;
-    runIntakeSolo(-1,INTAKE_CONVEYOR);
-    pros::delay(50);
+    ladybrownSetWait(4,1000);
     runIntake(1);
-    chassis.moveToPoint(-2, -13, 2500, {.forwards = true, .maxSpeed = 127}, false); //move to grab ring
-    wallStakeMotor.move_velocity(0);
-    doinkerClawOpen.set_value(false);    //close doinker claw while sweep
-    doinkerClawClose.set_value(true);
-    doinkerArm.set_value(true);  //doinker down
-    chassis.turnToHeading(-4.5, 1000,  {.direction = dir_ccw});  //turn for sweep
-    pros::delay(900);
-    doinkerArm.set_value(false); //doinker up
-    runIntake(0); //stop intake
-    runIntakeSolo(1, INTAKE_CONVEYOR);
-    chassis.moveToPoint(-15.65, 37.55, 2500, {.forwards = true, .maxSpeed = 127}, false); //go to bar
-    wallStakeMotor.move_velocity(200); //touch bar with ladybrown
+    conveyorLift.move_velocity(-200*0.8);
+    ladybrownSetWait(4,1000);
+    // pros::delay(100);                 //ANTIJAM
+    // frontIntake.move_velocity(200);
+    // conveyorLift.move_velocity(-200*0.8);
+
+
+    // pros::delay(500);
+    // runIntake(1);
+    chassis.moveToPoint(-2, 22,800, {.forwards = true, .maxSpeed = 127,.minSpeed=100}, true); // moce back to realse goal
+    ladybrownSetWait(4,800);
+    chassis.turnToHeading(0,500,{.direction=dir_ccw});
+    ladybrownSetWait(4,500);
+    clamp_off;
+    chassis.moveToPoint(-1.75, 24.5,1500, {.forwards = true, .maxSpeed = 127,.minSpeed=100}, true); // moce back to realse goal
+    ladybrownSetWait(4,1500);
+    chassis.swingToHeading(50.97,lemlib::DriveSide::RIGHT,700);
+    pros::delay(500);
+    ladybrownSetWait(3,700);
 };
 
 #pragma region auton_skill_part_defines
@@ -849,8 +838,8 @@ void autonomous()
     // auton_tuning_lateral();
     // auton_curve_test();
     // auton_ladybrown_move_test();
-    // red_pos();
-    auton_skills();
+    red_pos();
+    // auton_skills();
     // red_negative();
 };
 
