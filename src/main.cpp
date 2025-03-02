@@ -20,7 +20,8 @@ pros::Rotation wallStakeRotation(8);
 
 pros::Optical intakeOpticalSensor(11);
 pros::Distance intakeDistanceSensor(12);
-pros::Distance autonResetDistanceSensor(17);
+pros::Distance autonResetDistanceSensorRight(17);
+pros::Distance autonResetDistanceSensorLeft(16);
 
 int wallStakeCurrentStage = 0; // Start at first stage
 int wallStakePositions[] = {
@@ -60,8 +61,8 @@ pros::MotorGroup left_motor_group({-5, 3, -4}, drive_gearset);
 pros::MotorGroup right_motor_group({-21, 1, 2}, drive_gearset);
 
 // tracking wheels
-lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, lemlib::Omniwheel::NEW_2, 1.5);
-lemlib::TrackingWheel vertical_tracking_wheel(&vertical_encoder, lemlib::Omniwheel::NEW_2, 0.5);
+lemlib::TrackingWheel horizontal_tracking_wheel(&horizontal_encoder, 2.0 * 96.0 / 95.15, 1.5);
+lemlib::TrackingWheel vertical_tracking_wheel(&vertical_encoder, 2.0 * 96.0 / 95.35, 0.5);
 
 // drivetrain settings
 lemlib::Drivetrain drivetrain(&left_motor_group,          // left motor group
@@ -208,16 +209,59 @@ void ladybrownSetWait(int cycle = 0, uint32_t timeout = 3000, bool reset_velocit
     }
 }
 
-void resetAutonPositionWithDistance(bool x, float offsetFromCenter=5.875) {
+#define RESET_OFFSET_RIGHT_SENSOR 5.875
+#define RESET_OFFSET_LEFT_SENSOR 5.75
+
+#define RESET_POSITIVE_COORD 1
+#define RESET_NEGATIVE_COORD -1
+
+void resetAutonPositionWithDistance(bool rightSensor=true) {
     lemlib::Pose pose = chassis.getPose();
-    float dist = autonResetDistanceSensor.get() / 25.4;
-    float offset = dist + offsetFromCenter;
-    if (x) {
-        chassis.setPose(pose.x < 0 ? (-72 + offset) : (72 - offset), pose.y, pose.theta);
+    float offsetFromCenter;
+    float dist;
+
+    if (rightSensor) {
+        dist = autonResetDistanceSensorRight.get() / 25.4;
+        offsetFromCenter = RESET_OFFSET_RIGHT_SENSOR;
     }
     else {
-        chassis.setPose(pose.x, pose.y < 0 ? (-72 + offset) : (72 - offset), pose.theta);
+        dist = autonResetDistanceSensorLeft.get() / 25.4;
+        offsetFromCenter = RESET_OFFSET_LEFT_SENSOR;
     }
+
+    float offset = dist + offsetFromCenter;
+
+    if ((pose.theta < 45 && pose.theta > 0) || (pose.theta > 315 && pose.theta < 360)) { // facing up
+        chassis.setPose(rightSensor ? (72 - offset) : (-72 + offset), pose.y, pose.theta);
+    }
+    else if ((pose.theta > 135 && pose.theta < 225)) { // facing down
+        chassis.setPose((!rightSensor) ? (72 - offset) : (-72 + offset), pose.y, pose.theta);
+    }
+    else if ((pose.theta > 45 && pose.theta < 135)) { // facing right
+        chassis.setPose(pose.x, rightSensor ? (-72 + offset) : (72 - offset), pose.theta);
+    }
+    else if ((pose.theta > 225 && pose.theta < 315)) { // facing left
+        chassis.setPose(pose.x, (!rightSensor) ? (-72 + offset) : (72 - offset), pose.theta);
+    }
+
+    // if (x) {
+    //     if ((pose.x < 0 || coordSide == RESET_NEGATIVE_COORD) && coordSide != RESET_POSITIVE_COORD) {
+    //         chassis.setPose(-72 + offset, pose.y, pose.theta);
+    //     }
+    //     else {
+    //         chassis.setPose(72 - offset, pose.y, pose.theta);
+    //     }
+    // }
+    // else {
+    //     if ((pose.x < 0 || coordSide == RESET_NEGATIVE_COORD) && coordSide != RESET_POSITIVE_COORD) {
+    //         chassis.setPose(pose.x, -72 + offset, pose.theta);
+    //     }
+    //     else {
+    //         chassis.setPose(pose.x, 72 - offset, pose.theta);
+    //     }
+    // }
+
+    controller.rumble(".");
 }
 
 void autonRobotShake(
@@ -302,7 +346,18 @@ void intakeColorSortLoop()
         break;
     }
 }
-//-------------
+
+void autonColorSortRunForTime(uint32_t timeout = 3000, uint32_t loopWaitTime = 1, bool reset_velocity = false) {
+    uint32_t start = pros::millis();
+    while ((pros::millis() - start) < timeout)
+    {
+        intakeColorSortLoop();
+        pros::delay(loopWaitTime);
+    }
+    if (reset_velocity) {
+        runIntake(0);
+    }
+}
 
 void initialize()
 {
@@ -539,7 +594,8 @@ void red_pos()
 // to right
 #define part7 false // from tl corner to stake at 48,0
 #define part8 true
-#define part9 false
+#define part9 true // last corner placement
+#define part10 true // final alliance stake blue score
 
 #pragma endregion auton_skill_part_defines
 
@@ -560,7 +616,7 @@ void auton_skills()
         chassis.moveToPose(30, -48, 90, 1200, {.lead = 0.6, .minSpeed=40, .earlyExitRange=2});   // to ring
 
         chassis.turnToHeading(90, 200, {}, false);
-        resetAutonPositionWithDistance(false);
+        resetAutonPositionWithDistance();
 
         chassis.moveToPose(38, -48, 90, 1000, {.lead=0, .minSpeed=100});
     }
@@ -620,7 +676,7 @@ void auton_skills()
 
         chassis.turnToHeading(90, 200, {}, false);
 
-        resetAutonPositionWithDistance(false);
+        resetAutonPositionWithDistance();
 
         chassis.moveToPose(-57, -64, 90, 800, {.forwards=false, .lead=0, .minSpeed=127}, false);
         clamp_off;
@@ -628,7 +684,7 @@ void auton_skills()
         chassis.moveToPose(-48, -40, 180, 1000, {.lead=0, .minSpeed=120});
         chassis.turnToHeading(180, 1000, {}, false);
 
-        resetAutonPositionWithDistance(true);
+        resetAutonPositionWithDistance();
     }
 
     if (part4) { // part 1 mirror across x axis
@@ -643,7 +699,6 @@ void auton_skills()
         chassis.moveToPose(30, 48, 90, 1200, {.lead = 0.6, .minSpeed=40, .earlyExitRange=2});   // to ring
 
         chassis.turnToHeading(90, 200, {}, false);
-        // resetAutonPositionWithDistance(false);
 
         chassis.moveToPose(38, 48, 90, 1000, {.lead=0, .minSpeed=100});
     }
@@ -696,15 +751,13 @@ void auton_skills()
         chassis.turnToHeading(270, 600);
         chassis.moveToPose(-42, 48, 270, 1700, {.lead=0, .minSpeed=70}, false);
 
-        resetAutonPositionWithDistance(false);
+        resetAutonPositionWithDistance();
 
         chassis.moveToPose(-60, 48, 270, 800, {.lead=0, .minSpeed=70}, false);
         chassis.moveToPose(-44, 58, 45, 500, {.lead=0, .minSpeed=90, .earlyExitRange=1});
         chassis.moveToPose(-30, 68, 90, 600, {.lead=0.2, .minSpeed=127});
 
         chassis.turnToHeading(90, 200, {}, false);
-
-        // resetAutonPositionWithDistance(false);
 
         chassis.moveToPose(-57, 64, 90, 800, {.forwards=false, .lead=0, .minSpeed=127}, false);
         clamp_off;
@@ -757,7 +810,7 @@ void auton_skills()
         clamp_off;
 
         chassis.moveToPose(57, -56, 0, 800, {}, false);
-        resetAutonPositionWithDistance(true);
+        resetAutonPositionWithDistance();
         pros::delay(300);
 
         chassis.turnToHeading(180, 600, {.minSpeed=127, .earlyExitRange=1});
@@ -777,12 +830,63 @@ void auton_skills()
     }
     if (part9) {
         if (!part8) {
-            chassis.setPose(48, 0, -135);
+            chassis.setPose(48, 0, 90);
+            clamp_on;
         }
+
+        chassis.moveToPose(53, 12, 0, 1000, {.lead=0}, false);
+        resetAutonPositionWithDistance();
+
         chassis.turnToHeading(-45, 800, {.minSpeed=127, .earlyExitRange=10});
-        chassis.moveToPose(26, 24, -30, 1000, {.lead=0.2, .minSpeed=127, .earlyExitRange=3});
+        chassis.moveToPose(27, 24, -30, 1000, {.lead=0.1, .minSpeed=127, .earlyExitRange=3});
+        // autonColorSortRunForTime(1000);
         runIntake(1);
-        chassis.moveToPose(40, 60, 90, 1000, {.lead=0.4, .minSpeed=127});
+
+        chassis.moveToPose(35, 60, 90, 800, {.lead=0, .minSpeed=127, .earlyExitRange=2}); // align with first ring
+        chassis.moveToPose(40, 60, 90, 400, {.lead=0, .minSpeed=127, .earlyExitRange=2}); // first ring
+        chassis.turnToHeading(90, 300, {}, false);
+        resetAutonPositionWithDistance(false);
+
+        chassis.moveToPose(60, 48, 180, 1000, {.lead=0, .minSpeed=127, .earlyExitRange=2}); // second ring
+        // autonColorSortRunForTime(1000);
+
+        chassis.moveToPose(60, 36, 180, 1000, {.lead=0, .minSpeed=127}, false); // go further in case
+        // autonColorSortRunForTime(1500);
+        resetAutonPositionWithDistance(false);
+
+        chassis.moveToPose(66, 60, 180, 700, {.forwards=false, .lead=0.2, .minSpeed=127, .earlyExitRange=2});
+        autonColorSortRunForTime(500);
+
+        clamp_off;
+        runIntake(-1);
+    }
+    if (part10) {
+        if (!part9) return; // need part 9 to run for this to run due to the uncertainty of ring positions
+
+        intakeUp;
+
+        chassis.moveToPose(63, 48, 180, 600, {.lead=0, .minSpeed=127, .earlyExitRange=2});
+        chassis.moveToPose(63, 24, 180, 500, {.lead=0, .minSpeed=127, .earlyExitRange=2});
+        intakeDown;
+        runIntake(1);
+        ladybrownSetWait(LB_READY_1, 500);
+        chassis.moveToPose(60, -12, 180, 1500, {.minSpeed=127, .earlyExitRange=2});
+        ladybrownSetWait(LB_READY_1, 1500);
+        chassis.turnToHeading(180, 500);
+        ladybrownSetWait(LB_READY_1, 500);
+        resetAutonPositionWithDistance(false);
+
+        chassis.moveToPose(40, 0, 90, 600, {.forwards=false, .lead=0, .minSpeed=127, .earlyExitRange=2});
+        chassis.turnToHeading(90, 600, {}, false);
+        resetAutonPositionWithDistance();
+        chassis.moveToPose(52, 0, 90, 1000, {.lead=0}, false);
+        runIntake(-0.1);
+        chassis.turnToHeading(90, 2000);
+        ladybrownSetWait(LB_FORWARD, 2000);
+        chassis.moveToPose(53, 0, 90, 200, {.lead=0});
+
+        chassis.moveToPose(48, 0, 90, 800, {.forwards=false, .lead=0});
+        ladybrownSetWait(LB_REST, 800);
     }
 }
 
@@ -836,8 +940,8 @@ void autonomous()
     // auton_curve_test();
     // auton_ladybrown_move_test();
     // red_pos();
-    auton_skills();
     // red_negative();
+    auton_skills();
 };
 
 #pragma endregion autonomous
