@@ -777,17 +777,19 @@ void auton_pid_tuning_lateral()
 #pragma region auton_skill_part_defines
 
 // positive side
-#define part1 false  //grabs mogo, puts 2 rings on mogo, and gets one ring into ladybrown
-#define part2 false  //moves to wallstake, scores 2 rings on wallstake
-#define part3 false  //moves toward corner 1, scores 4 more rings onto stake
+#define part1 true  //grabs mogo, puts 2 rings on mogo, and gets one ring into ladybrown
+#define part2 true  //moves to wallstake, scores 2 rings on wallstake
+#define part3 true  //moves toward corner 1, scores 4 more rings onto stake
 // negative side
-#define part4 false  //grabs mogo, puts 2 rings on mogo, and puts one ring into ladybrown
-#define part5 false  //moves to wallstake, scores 2 rings onto wallstake
-#define part6 false  //moves toward corner 2, scores 4 more rings onto stakes, gets ready to go to corner 3  
+#define part4 true  //grabs mogo, puts 2 rings on mogo, and puts one ring into ladybrown
+#define part5 true  //moves to wallstake, scores 2 rings onto wallstake
+#define part6 true  //moves toward corner 2, scores 4 more rings onto stakes, gets ready to go to corner 3  
 // to right
 #define part7 true // from tl corner to stake at 48,0 
 
-#define part8 false
+#define part8 true
+
+#define part9 true
 
 #pragma endregion auton_skill_part_defines
 
@@ -1105,6 +1107,11 @@ void auton_skills()
         chassis.moveToPose(58, -48, 90, 2000, {.forwards=true, .lead=.2, .minSpeed=90});
         autonIntakeColorSortTask.suspend();
         // //end color sort here
+    }
+    if (part9) {
+        chassis.moveToPose(24, -24, -45, 1500, {.lead=0, .minSpeed=80});
+        ladybrownSetWait(LB_SKILLS, 1500);
+        chassis.moveToPose(0, 0, -45, 3000, {.lead=0, .maxSpeed=60, .minSpeed=30});
     }
 }
 
