@@ -812,11 +812,12 @@ void auton_skills()
         runIntake(1);
         chassis.moveToPose(-35.89, -23, 118, 800, {.lead=0, .minSpeed=127, .earlyExitRange=3});
         chassis.moveToPose(-1.52, -41.73, 104, 800, {.lead=0.2, .earlyExitRange=6});
-        chassis.moveToPose(12.81, -46.3, 92, 400, {.lead=0, .minSpeed=127, .earlyExitRange=3}, false);
-        chassis.turnToHeading(90, 400);
+        chassis.moveToPose(12.81, -46.3, 92, 1200, {.lead=0, .minSpeed=127, .earlyExitRange=3}, false);
+        chassis.turnToHeading(90, 300, {}, false);
+        resetAutonPositionWithDistance(true);
 
-        chassis.moveToPose(36, -48, 90, 600, {.lead=0, .minSpeed=127, .earlyExitRange=2});
-        chassis.moveToPose(41, -48, 90, 600, {.lead=0});
+        // chassis.moveToPose(36, -48, 90, 600, {.lead=0, .minSpeed=127, .earlyExitRange=2});
+        // chassis.moveToPose(41, -48, 90, 600, {.lead=0});
     }
     if (part2)
     {
@@ -833,7 +834,6 @@ void auton_skills()
         // back to middle to align with ladybrown
         // chassis.moveToPose(12, -42, 180, 1000, {.forwards=false, .lead=0.1, .minSpeed=127});
         chassis.moveToPose(0, -42, 180, 1500, {.forwards=false, .lead=0, .minSpeed=70});
-        runIntakeDiffSpeed(1, -0.1);
         runIntakeSolo(1, INTAKE_FRONT);
         ladybrownSetWait(LB_READY_1, 1200);
 
@@ -843,25 +843,28 @@ void auton_skills()
         resetAutonPositionWithDistance(true);
 
         // score first
+        runIntake(-0.1);
         chassis.moveToPose(0, -64, 180, 1000, {.minSpeed=40, .earlyExitRange=1});
-        chassis.waitUntil(18);
+        ladybrownSetWait(LB_READY_1, 200);
+        runIntake(0);
         // chassis.turnToHeading(180, 1000);
         runIntake(-0.5);
         chassis.turnToHeading(180, 400);
+        ladybrownSetWait(LB_FORWARD, 400);
         runIntake(0.1);
         autonRobotShake(20, 250, 2, LB_FORWARD, 180, true);
 
-        // ready next
-        chassis.moveToPose(0, -61, 180, 1000, {.forwards=false, .lead=0, .minSpeed=40, .earlyExitRange=1});
-        ladybrownSetWait(LB_READY_1, 400);
-        runIntake(1);
-        ladybrownSetWait(LB_READY_1, 400); // <-- time to wait for ring to get in
+        // // ready next
+        // chassis.moveToPose(0, -61, 180, 1000, {.forwards=false, .lead=0, .minSpeed=40, .earlyExitRange=1});
+        // ladybrownSetWait(LB_READY_1, 400);
+        // runIntake(1);
+        // ladybrownSetWait(LB_READY_1, 400); // <-- time to wait for ring to get in
 
-        // score next
-        chassis.moveToPose(0, -64, 180, 1000, {.minSpeed=40, .earlyExitRange=1});
-        chassis.waitUntilDone();
-        runIntake(-0.1);
-        autonRobotShake(20, 250, 2, LB_FORWARD, 180, true);
+        // // score next
+        // chassis.moveToPose(0, -64, 180, 1000, {.minSpeed=40, .earlyExitRange=1});
+        // chassis.waitUntilDone();
+        // runIntake(-0.1);
+        // autonRobotShake(20, 250, 2, LB_FORWARD, 180, true);
 
         //*BL CORNER SCORING
 
@@ -912,17 +915,13 @@ void auton_skills()
         pros::delay(150);
         runIntake(1);
         chassis.moveToPose(-35.89, 23, 62, 800, {.lead=0, .minSpeed=127, .earlyExitRange=3});
-
-        chassis.moveToPose(-8, 44, 90, 700, {.lead=0, .minSpeed=50, .earlyExitRange=3}, false);
-        chassis.turnToHeading(90, 400, {}, false);
+        chassis.moveToPose(-1.52, 41.73, 76, 800, {.lead=0.2, .earlyExitRange=6});
+        chassis.moveToPose(12.81, 46.3, 88, 1200, {.lead=0, .minSpeed=127, .earlyExitRange=3}, false);
+        chassis.turnToHeading(90, 300, {}, false);
         resetAutonPositionWithDistance(false);
 
-        chassis.moveToPose(12.81, 46.3, 88, 400, {.lead=0, .minSpeed=127, .earlyExitRange=3}, false);
-
-        chassis.moveToPose(36, 48, 90, 600, {.lead=0, .minSpeed=127, .earlyExitRange=2});
-        chassis.moveToPose(41, 48, 90, 600, {.lead=0}, false);
-        chassis.turnToHeading(90, 300);
-        resetAutonPositionWithDistance(false);
+        // chassis.moveToPose(36, 48, 90, 600, {.lead=0, .minSpeed=127, .earlyExitRange=2});
+        // chassis.moveToPose(41, 48, 90, 600, {.lead=0}, false);
     }
     if (part5) // part 2 mirror across x axis
     {
@@ -939,7 +938,6 @@ void auton_skills()
         // back to middle to align with ladybrown
         // chassis.moveToPose(12, -42, 180, 1000, {.forwards=false, .lead=0.1, .minSpeed=127});
         chassis.moveToPose(0, 42, 0, 1500, {.forwards=false, .lead=0, .minSpeed=70});
-        runIntakeDiffSpeed(1, -0.1);
         runIntakeSolo(1, INTAKE_FRONT);
         ladybrownSetWait(LB_READY_1, 1200);
 
@@ -949,25 +947,28 @@ void auton_skills()
         resetAutonPositionWithDistance(false);
 
         // score first
+        runIntake(-0.1);
         chassis.moveToPose(0, 64, 0, 1000, {.minSpeed=40, .earlyExitRange=1});
-        chassis.waitUntil(18);
+        ladybrownSetWait(LB_READY_1, 200);
+        runIntake(0);
         // chassis.turnToHeading(180, 1000);
         runIntake(-0.5);
-        pros::delay(400);
+        chassis.turnToHeading(0, 400);
+        ladybrownSetWait(LB_FORWARD, 400);
         runIntake(0.1);
         autonRobotShake(20, 250, 2, LB_FORWARD, 0, true);
 
-        // ready next
-        chassis.moveToPose(0, 61, 0, 1000, {.forwards=false, .lead=0, .minSpeed=40, .earlyExitRange=1});
-        ladybrownSetWait(LB_READY_1, 400);
-        runIntake(1);
-        ladybrownSetWait(LB_READY_1, 400); // <-- time to wait for ring to get in
+        // // ready next
+        // chassis.moveToPose(0, 61, 0, 1000, {.forwards=false, .lead=0, .minSpeed=40, .earlyExitRange=1});
+        // ladybrownSetWait(LB_READY_1, 400);
+        // runIntake(1);
+        // ladybrownSetWait(LB_READY_1, 400); // <-- time to wait for ring to get in
 
-        // score next
-        chassis.moveToPose(0, 64, 0, 1000, {.minSpeed=40, .earlyExitRange=1});
-        chassis.waitUntilDone();
-        runIntake(-0.1);
-        autonRobotShake(20, 250, 2, LB_FORWARD, 0, true);
+        // // score next
+        // chassis.moveToPose(0, 64, 0, 1000, {.minSpeed=40, .earlyExitRange=1});
+        // chassis.waitUntilDone();
+        // runIntake(-0.1);
+        // autonRobotShake(20, 250, 2, LB_FORWARD, 0, true);
 
         //*BL CORNER SCORING
 
