@@ -777,19 +777,17 @@ void auton_pid_tuning_lateral()
 #pragma region auton_skill_part_defines
 
 // positive side
-#define part1 true  //grabs mogo, puts 2 rings on mogo, and gets one ring into ladybrown
-#define part2 true  //moves to wallstake, scores 2 rings on wallstake
-#define part3 true  //moves toward corner 1, scores 4 more rings onto stake
+#define part1 false  //grabs mogo, puts 2 rings on mogo, and gets one ring into ladybrown
+#define part2 false  //moves to wallstake, scores 2 rings on wallstake
+#define part3 false  //moves toward corner 1, scores 4 more rings onto stake
 // negative side
-#define part4 true  //grabs mogo, puts 2 rings on mogo, and puts one ring into ladybrown
-#define part5 true  //moves to wallstake, scores 2 rings onto wallstake
-#define part6 true  //moves toward corner 2, scores 4 more rings onto stakes, gets ready to go to corner 3  
+#define part4 false  //grabs mogo, puts 2 rings on mogo, and puts one ring into ladybrown
+#define part5 false  //moves to wallstake, scores 2 rings onto wallstake
+#define part6 false  //moves toward corner 2, scores 4 more rings onto stakes, gets ready to go to corner 3  
 // to right
 #define part7 true // from tl corner to stake at 48,0 
 
-#define part8 true
-#define part9 true
-#define part10 true
+#define part8 false
 
 #pragma endregion auton_skill_part_defines
 
@@ -988,7 +986,7 @@ void auton_skills()
         conveyorLift.move_velocity(20);
         pros::delay(200);                                                                      //score ring 1
         // ladybrownSetWait(LB_SKILLS, 1100);
-        ladybrownSetWait(LB_FORWARD, 800);
+        ladybrownSetWait(LB_FORWARD, 1200);
 
         chassis.turnToHeading(0, 200, {}, false);
 
@@ -1023,7 +1021,7 @@ void auton_skills()
         // chassis.moveToPose(0, 45, 270, 1000, {.forwards=false, .lead=0, .minSpeed=40, .earlyExitRange=1});    //get ready to move toward corner 2
         }
     if (part6) { // part 3 mirror across x axis
-        if (!part2)
+        if (!part5)
         {
             chassis.setPose(0, 48, 0);
             clamp_on;
@@ -1048,39 +1046,48 @@ void auton_skills()
         clamp_off;
         runIntake(-0.5);
         chassis.moveToPose(-40, 45, 90, 1000, {.lead=0, .minSpeed=90});                       //get ready for part 7, aligns to go to corner 3 through truss
-    }
-    if (part7) {
+
         chassis.turnToHeading(90, 400, {}, false);
         resetAutonPositionWithDistance(false);
-
+    }
+    if (part7) {
+        if (!part6) {
+            chassis.setPose(0, 45, 90);
+        }
         runIntakeSolo(1,INTAKE_FRONT);
         chassis.moveToPose(0, 45, 90, 800, {.lead=0, .minSpeed=110, .earlyExitRange=4},true);
         // chassis.turnToHeading(135, 500, {}, false);
         chassis.moveToPose(24, 24, 135, 700, {.lead=0.2, .minSpeed=90});
-        chassis.turnToHeading(-45, 800, {}, false);
-        chassis.moveToPose(46, -6, 0, 1000, {.forwards=false, .minSpeed=90});
-        chassis.moveToPose(40, 0, 270, 600, {.lead=0, .minSpeed=40});
+        chassis.turnToHeading(-90, 800, {}, false);
+        chassis.moveToPose(45, 16, 0, 700, {.forwards=false, .lead=0, .minSpeed=50});
+        chassis.moveToPose(45, -10, 0, 600, {.forwards=false, .lead=0, .minSpeed=90});
 
-        chassis.moveToPoint(70, 0, 500, {.forwards=false, .maxSpeed=80});
+        chassis.moveToPose(45, 0, 270, 800, {.lead=0});
+        chassis.turnToHeading(270, 500, {}, false);
+
+        chassis.moveToPoint(70, 0, 800, {.forwards=false, .maxSpeed=60}, false);
         runIntake(1);
-        pros::delay(1000);
+        chassis.turnToHeading(270, 1000, {}, false);
 
+        // TL corner maneuver
         chassis.moveToPose(60, 0, 270, 1000, {.forwards=true, .lead=.6, .minSpeed=40});
         chassis.turnToHeading(180, 800, {}, false);
         chassis.moveToPose(65, 57, 190, 2000, {.forwards=false, .lead=.6, .minSpeed=90});
 
         runIntakeDiffSpeed(1,0.2);
 
-        chassis.moveToPose(53, 58, 40, 1000, {.forwards=true, .lead=.6, .minSpeed=90}); 
+        chassis.moveToPose(53, 58, 40, 1000, {.forwards=true, .lead=.6, .minSpeed=90});
         pros::delay(1000);
         runIntakeSolo(1, INTAKE_FRONT);
+        // end TL corner maneuver
 
-        chassis.moveToPose(49, -10, 0, 2500, {.forwards=false, .lead=0.6, .minSpeed=90, .earlyExitRange=6}); 
-        chassis.moveToPose(49, -20, 0, 500, {.forwards=false, .lead=0});   //align to mogo
+        chassis.moveToPose(49, -0, 0, 1800, {.forwards=false, .lead=0.6, .minSpeed=90, .earlyExitRange=6});
+        chassis.moveToPose(49, -16, 0, 500, {.forwards=false, .lead=0});   //align to mogo
 
         pros::delay(400);
         clamp_on;
-
+    }
+    if (part8) {
         chassis.turnToHeading(0, 200, {}, false);
         resetAutonPositionWithDistance(true);
 
@@ -1183,6 +1190,11 @@ void thing(){
     
 }
 
+void auton_move_fwd_only() {
+    chassis.setPose(0, 0, 0);
+    chassis.moveToPose(0, 10, 0, 2000);
+}
+
 void autonomous()
 {
     auton_init();
@@ -1201,9 +1213,10 @@ void autonomous()
     //     // Handle the case where no autonomous routine is selected
     //     pros::lcd::set_text(4, "No autonomous function assigned.");
     // }
-    // blue_negative(); 
+    // blue_negative();
     // red_negative();
 
+    // auton_move_fwd_only();
 };
 
 #pragma endregion autonomous
