@@ -903,7 +903,7 @@ void auton_skills()
         chassis.moveToPose(-44, -48, -90, 1000, {.lead=0, .maxSpeed=55});
         chassis.moveToPose(-56, -48, -90, 1000, {.lead=0, .maxSpeed=60}, false);
         runIntakeSolo(1, INTAKE_FRONT);
-        pros::delay(500);
+        pros::delay(500);   
         chassis.turnToHeading(180, 400, {}, false);
         runIntake(1);
         chassis.moveToPose(-47, -57, 135, 500, {.lead=.4, .minSpeed=80, .earlyExitRange=1}, false);
@@ -915,7 +915,7 @@ void auton_skills()
         // resetAutonPositionWithDistance();
         pros::delay(500);
 
-        chassis.moveToPose(-57, -64, 90, 1400, {.forwards=false, .lead=0, .minSpeed=30}, false);
+        chassis.moveToPose(-57, -64, 90, 900, {.forwards=false, .lead=0, .minSpeed=50}, false);
         pros::delay(100);
         clamp_off; 
         runIntake(-0.5);                                                                            //move to corner 1 and drop off mogo
@@ -944,7 +944,8 @@ void auton_skills()
         
         chassis.moveToPose(-35.89, 22, 62, 800, {.lead=0, .minSpeed=90, .earlyExitRange=3});
         chassis.moveToPose(-3.52, 38.73, 76, 700, {.lead=0.2, .earlyExitRange=6});
-        chassis.moveToPose(22.5, 44.25, 88, 900, {.lead=0, .minSpeed=90, .earlyExitRange=3}, false);               //put 2 rings into mogo 
+        chassis.moveToPose(24.5, 44.25, 88, 900, {.lead=0, .minSpeed=90, .earlyExitRange=3}, false);               //put 2 rings into mogo 
+        pros::delay(150);
         // chassis.turnToHeading(90, 400);
 
         // chassis.moveToPose(36, 42, 90, 600, {.lead=0, .minSpeed=90, .earlyExitRange=2});
@@ -980,19 +981,14 @@ void auton_skills()
         resetAutonPositionWithDistance(false);
 
         // score first
-        chassis.moveToPoint(0, 67, 1400, {.maxSpeed=47},true);
+        chassis.moveToPoint(0, 68, 1500, {.maxSpeed=47},true);
         runIntake(1);
-        ladybrownSetWait(LB_READY_1, 100); //puts ring 1 into ladybrown
-        ladybrownSetWait(LB_READY_1, 100); //puts ring 1 into ladybrown
-        ladybrownSetWait(LB_READY_1, 100); //puts ring 1 into ladybrown
-        ladybrownSetWait(LB_READY_1, 100); //puts ring 1 into ladybrown
-        ladybrownSetWait(LB_READY_1, 100); //puts ring 1 into ladybrown
+        ladybrownSetWait(LB_READY_1, 1400); //puts ring 1 into ladybrown
         runIntake(1);
-        pros::delay(1000);
-        conveyorLift.move_velocity(20); 
+        conveyorLift.move_velocity(20);
         pros::delay(200);                                                                      //score ring 1
-        ladybrownSetWait(LB_SKILLS, 1100);
-        pros::delay(700);
+        // ladybrownSetWait(LB_SKILLS, 1100);
+        ladybrownSetWait(LB_FORWARD, 800);
 
         chassis.turnToHeading(0, 200, {}, false);
 
@@ -1002,8 +998,7 @@ void auton_skills()
         //reset
         // chassis.setPose(0,55,pose.theta);
         pros::delay(500);
-        chassis.moveToPoint(0, 53, 1000, {.forwards = false,.minSpeed=90}, false);
-        pros::delay(500);
+        chassis.moveToPoint(0, 53, 700, {.forwards = false,.minSpeed=90, .earlyExitRange=3}, false);
 
 
         // // ready next
@@ -1063,11 +1058,10 @@ void auton_skills()
         // chassis.turnToHeading(135, 500, {}, false);
         chassis.moveToPose(24, 24, 135, 700, {.lead=0.2, .minSpeed=90});
         chassis.turnToHeading(-45, 800, {}, false);
-        chassis.moveToPose(46, -12, 0, 2000, {.forwards=false, .minSpeed=90});
-        chassis.moveToPose(46, 0, 270, 600, {.lead=0, .minSpeed=30});
+        chassis.moveToPose(46, -6, 0, 1000, {.forwards=false, .minSpeed=90});
+        chassis.moveToPose(40, 0, 270, 600, {.lead=0, .minSpeed=40});
 
-        chassis.moveToPoint(70, 0, 2000, {.forwards=false, .maxSpeed=80});
-        chassis.turnToHeading(270, 1000);
+        chassis.moveToPoint(70, 0, 500, {.forwards=false, .maxSpeed=80});
         runIntake(1);
         pros::delay(1000);
 
@@ -1079,29 +1073,29 @@ void auton_skills()
 
         chassis.moveToPose(53, 58, 40, 1000, {.forwards=true, .lead=.6, .minSpeed=90}); 
         pros::delay(1000);
-        runIntakeSolo(0, INTAKE_FRONT);
-
-        chassis.moveToPose(54.5, -15, 0, 2500, {.forwards=false, .lead=.6, .minSpeed=90}); 
-
-        pros::delay(2100);
-        clamp_on; 
-        pros::delay(200);
-        chassis.turnToHeading(180, 800, {}, false);    
-        chassis.moveToPose(20, -24, 300, 1200, {.forwards=true, .lead=.6, .minSpeed=90}); 
-        runIntake(0);
         runIntakeSolo(1, INTAKE_FRONT);
-        chassis.moveToPose(0, 5, 320, 1500, {.forwards=true, .lead=.6, .minSpeed=90}); 
-        runIntake(1);
+
+        chassis.moveToPose(49, -10, 0, 2500, {.forwards=false, .lead=0.6, .minSpeed=90, .earlyExitRange=6}); 
+        chassis.moveToPose(49, -20, 0, 500, {.forwards=false, .lead=0});   //align to mogo
+
+        pros::delay(400);
+        clamp_on;
+
+        chassis.turnToHeading(0, 200, {}, false);
+        resetAutonPositionWithDistance(true);
+
+        chassis.moveToPose(24, -24, -45, 1200, {.forwards=true, .lead=0, .minSpeed=90});
+
         pros::delay(1000);
 
         autonIntakeColorSortTask.resume();
-        chassis.moveToPose(20, -20, 320, 1000, {.forwards=false, .lead=.6, .minSpeed=90}); 
-        chassis.moveToPose(48, -30, 180, 2000, {.forwards=false, .lead=.8, .minSpeed=90});
+        chassis.moveToPose(20, -20, 320, 1000, {.forwards=false, .lead=.2, .minSpeed=90}); 
+        chassis.moveToPose(48, -30, 180, 2000, {.forwards=false, .lead=.2, .minSpeed=90});
         pros::c::delay(1000);
-        chassis.moveToPose(48, -60, 180, 2000, {.forwards=true, .lead=.8, .minSpeed=90});
-        chassis.moveToPose(48, -45, 180, 2000, {.forwards=false, .lead=.6, .minSpeed=90});
+        chassis.moveToPose(48, -60, 180, 2000, {.forwards=true, .lead=.2, .minSpeed=90});
+        chassis.moveToPose(48, -45, 180, 2000, {.forwards=false, .lead=.2, .minSpeed=90});
         chassis.turnToHeading(90, 800, {}, false);
-        chassis.moveToPose(58, -48, 90, 2000, {.forwards=true, .lead=.7, .minSpeed=90});
+        chassis.moveToPose(58, -48, 90, 2000, {.forwards=true, .lead=.2, .minSpeed=90});
         autonIntakeColorSortTask.suspend();
         // //end color sort here
     }
