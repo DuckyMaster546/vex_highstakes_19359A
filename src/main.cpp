@@ -852,19 +852,21 @@ void auton_skills()
         ladybrownSetWait(LB_READY_1, 100); //puts ring 1 into ladybrown
 
 
-        // resetAutonPositionWithDistance(true);
+        resetAutonPositionWithDistance(true);
 
         // score first
-        chassis.moveToPoint(-1, -67, 1500, {.maxSpeed=45, .earlyExitRange=1},true);
+        chassis.moveToPoint(0, -67, 1500, {.maxSpeed=45, .earlyExitRange=1},true);
         pros::delay(500);
         conveyorLift.move_velocity(20);   
         pros::delay(200);
         ladybrownSetWait(LB_SKILLS, 1100);
-        pros::delay(200);                                                         //score ring 1
-        chassis.moveToPose(0.25, -47, 180, 1000, {.forwards = false,.minSpeed=90, .earlyExitRange=1}, false);
+        chassis.turnToHeading(180, 200, {}, false);
+
+        chassis.setPose(0, -61, chassis.getPose().theta);
+        resetAutonPositionWithDistance(true);
+
+        chassis.moveToPose(0, -48, 180, 1000, {.forwards = false,.minSpeed=90, .earlyExitRange=1}, false);
         pros::delay(500);
-
-
 
         // ready next
         // chassis.moveToPose(0, -61, 180, 1000, {.forwards=false, .lead=0, .minSpeed=40, .earlyExitRange=1});
@@ -898,9 +900,11 @@ void auton_skills()
         chassis.moveToPose(-16, -48, -90, 650, {.lead=0, .maxSpeed=50, .earlyExitRange=3});
         chassis.moveToPose(-44, -48, -90, 800, {.lead=0, .maxSpeed=55});
         chassis.moveToPose(-56, -48, -90, 800, {.lead=0, .maxSpeed=60}, false);                              //grab all rings
-        pros::delay(500);       
+        pros::delay(500);
+        runIntake(0);
         chassis.turnToHeading(180, 400, {}, false);
         chassis.moveToPose(-44, -57, 135, 500, {.lead=.4, .minSpeed=80, .earlyExitRange=1}, false);
+        runIntake(1);
         chassis.moveToPose(-28, -63, 90, 800, {.lead=0.2, .maxSpeed=90});
         pros::delay(500);
 
@@ -971,10 +975,10 @@ void auton_skills()
         ladybrownSetWait(LB_READY_1, 100); //puts ring 1 into ladybrown
         ladybrownSetWait(LB_READY_1, 100); //puts ring 1 into ladybrown
 
-
+        resetAutonPositionWithDistance(false);
 
         // score first
-        chassis.moveToPoint(-1.5, 67, 1400, {.maxSpeed=47},true);
+        chassis.moveToPoint(0, 67, 1400, {.maxSpeed=47},true);
         runIntake(1);
         ladybrownSetWait(LB_READY_1, 100); //puts ring 1 into ladybrown
         ladybrownSetWait(LB_READY_1, 100); //puts ring 1 into ladybrown
@@ -987,10 +991,16 @@ void auton_skills()
         pros::delay(200);                                                                      //score ring 1
         ladybrownSetWait(LB_SKILLS, 1100);
         pros::delay(700);
+
+        chassis.turnToHeading(0, 200, {}, false);
+
+        chassis.setPose(0, 61, chassis.getPose().theta);
+        resetAutonPositionWithDistance(false);
+
         //reset
-        chassis.setPose(0,60,pose.theta);
+        // chassis.setPose(0,55,pose.theta);
         pros::delay(500);
-        chassis.moveToPoint(-1.5, 50, 1000, {.forwards = false,.minSpeed=90}, false);    
+        chassis.moveToPoint(0, 48, 1000, {.forwards = false,.minSpeed=90}, false);
         pros::delay(500);
 
 
@@ -1026,7 +1036,11 @@ void auton_skills()
         chassis.moveToPose(-16, 42, -90, 800, {.lead=0, .maxSpeed=50, .earlyExitRange=3});
         chassis.moveToPose(-44, 42, -90, 800, {.lead=0, .maxSpeed=55});
         chassis.moveToPose(-56, 42, -90, 800, {.lead=0, .maxSpeed=60}, false);
+        pros::delay(500);
+        runIntake(0);
+        chassis.turnToHeading(0, 400, {}, false);
         chassis.moveToPose(-44, 52, 45, 500, {.lead=0, .minSpeed=35, .earlyExitRange=1}, false);                //intake all corner rings
+        runIntake(1);
         chassis.moveToPose(-22, 68, 90, 600, {.lead=0.2, .minSpeed=90});
 
         chassis.turnToHeading(90, 200, {}, false);                      //angle mogo toward corner 2 
@@ -1412,7 +1426,7 @@ void opcontrol()
         int rightY = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_Y);
         // move the robot
         chassis.tank(leftY, rightY);
-        
+
         // Delay to save resources
         wallStakeLoop();
 
