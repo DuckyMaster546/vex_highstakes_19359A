@@ -230,9 +230,11 @@ void setDoinker(int side, int state);
 
 // Add these variables at the top with other global variables
 bool shouldColorSort = false;
+pros::Task* colorSortTaskAuton = nullptr;
 pros::Task* colorSortTask = nullptr;
 
 void colorSortTick() {
+    intakeOpticalSensor.set_led_pwm(100); // Set LED to 100% brightness
     double hue = intakeOpticalSensor.get_hue();
     double brightness = intakeOpticalSensor.get_brightness();
     int proximity = intakeOpticalSensor.get_proximity();
@@ -263,6 +265,7 @@ void colorSortTick() {
         intakeMotor.tare_position();
         while (intakeTopDistanceSensor.get() > 20) { // wait until top distance sensor detects the ring
             intakeMotor.move_velocity(600);
+            pros::lcd::print(6, "time %d", pros::millis());
             pros::delay(10);
         }
         // so far the top distance sensor has detected ring, then detected no ring, and now flicks
@@ -272,6 +275,28 @@ void colorSortTick() {
     } else {
         pros::lcd::print(4, "No ring detected. hue: %.1f", hue);
         intakeMotor.move_velocity(600);  // Keep running forwards
+    }
+}
+
+bool ringDetected() { // detects a ring, regardless of color, and returns true or false based on it
+    int proximity = intakeOpticalSensor.get_proximity();
+    int distance = intakeDistanceSensor.get();
+    if (proximity >= 10 && distance < 40) {
+        return true; // Ring detected
+    } else {
+        return false; // No ring detected
+    }
+}
+
+void runIntakeUntilRingDetected(int timeoutMillis = -1, int intakeSpeed = 600) {
+    intakeMotor.move_velocity(intakeSpeed); // Start the intake motor
+    int start = pros::millis();
+    while (true || (timeoutMillis != -1 && pros::millis() - start < timeoutMillis)) {
+        if (ringDetected()) {
+            intakeMotor.move_velocity(0); // Stop the intake motor when a ring is detected
+            break;
+        }
+        pros::delay(10);
     }
 }
 
@@ -290,12 +315,13 @@ void runColorSortFor(int ms) {
     uint32_t start = pros::millis();
     while (pros::millis() - start < ms) {
         colorSortTick();
+        pros::delay(10);
     }
 }
 
 void initialize() {
    pros::lcd::initialize(); // initialize brain screen
-   chassis.calibrate(); // calibrate sensors
+   chassis.calibrate(); // calibrate sensorsh
 
 
    // Turn on optical sensor LED
@@ -308,12 +334,9 @@ void initialize() {
    lb.move_velocity(0);
 
 
-   // Start color sort task
-   colorSortTask = new pros::Task(colorSortTaskFn, nullptr, "Color Sort Task");
-
-
    // thread to for brain screen and position logging
    pros::Task screenTask([]() {
+    return; // Disable screen task for now
        while (true) {
            // log position telemetry
         // print robot location to the brain screen
@@ -341,6 +364,11 @@ void disabled() {}
 
 
 void competition_initialize() {}
+
+void auton_init()
+{
+    intakeOpticalSensor.set_led_pwm(100); // Set LED to 100% brightness
+}
 
 
 void auton_tuning_lateral()
@@ -430,25 +458,25 @@ void red_pos()
 
 void auton_color_sort_test() {
     chassis.setPose(0, 0, 0);
-    chassis.moveToPose(0, 192, 0, 20000, {.maxSpeed=20});
+    // shouldColorSort = true;
+    // chassis.moveToPose(0, 192, 0, 20000, {.maxSpeed=20});
     runColorSortFor(20000);
 }
 
 void autonomous() {
-    // red_pos();
+    auton_init();
 
-    auton_color_sort_test();
+    red_pos();
+
+    // auton_color_sort_test();
 }
 
 
 void drive_init()
 {
-  
+    // Start color sort task
+   colorSortTask = new pros::Task(colorSortTaskFn, nullptr, "Color Sort Task");
 }
-
-
-
-
 
 
 void opcontrol() {
