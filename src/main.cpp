@@ -205,6 +205,8 @@ void liftControl() {
 pros::Optical intakeOpticalSensor(1);    // Optical sensor for color detection
 bool opp_is_blue = true;  // Set to true for blue alliance, false for red alliance
 
+pros::Distance intakeDistanceSensor(8);
+pros::Distance intakeTopDistanceSensor(2);
 
 // Function declarations
 
@@ -230,42 +232,53 @@ void setDoinker(int side, int state);
 bool shouldColorSort = false;
 pros::Task* colorSortTask = nullptr;
 
+void colorSortTick() {
+    double hue = intakeOpticalSensor.get_hue();
+    double brightness = intakeOpticalSensor.get_brightness();
+    int proximity = intakeOpticalSensor.get_proximity();
+    int distance = intakeDistanceSensor.get();
+
+    // Debug prints for sensor values
+    pros::lcd::print(0, "Hue: %.1f", hue);
+    pros::lcd::print(1, "Brightness: %.1f", brightness);
+    pros::lcd::print(2, "Proximity: %d", proximity);
+
+    pros::lcd::print(5, opp_is_blue ? "team red;  dist: %d" : "team blue; dist: %d", distance);
+
+    // Check if the detected color is the opponent's color
+    bool isOpponentColor = false;
+    if (opp_is_blue) {
+        // Red alliance: detect blue rings
+        isOpponentColor = (hue > 180 && hue < 260);
+        pros::lcd::print(3, "Red Alliance - Detected: %d", isOpponentColor);
+    } else {
+        // Blue alliance: detect red rings
+        isOpponentColor = (hue < 40) || (hue > 280);
+        pros::lcd::print(3, "Blue Alliance - Detected: %d", isOpponentColor);
+    }
+
+    // Only flick if we have a good reading and it's not our color
+    if (!isOpponentColor && proximity >= 10 && distance < 40) {
+        pros::lcd::print(4, "Flicking! hue: %.1f", hue);
+        intakeMotor.tare_position();
+        while (intakeTopDistanceSensor.get() > 20) { // wait until top distance sensor detects the ring
+            intakeMotor.move_velocity(600);
+            pros::delay(10);
+        }
+        // so far the top distance sensor has detected ring, then detected no ring, and now flicks
+        intakeMotor.move_velocity(-20);  // Run intake backwards
+        pros::delay(500); // flick duration
+        intakeMotor.move_velocity(600);   // Return to normal intake speed
+    } else {
+        pros::lcd::print(4, "No ring detected. hue: %.1f", hue);
+        intakeMotor.move_velocity(600);  // Keep running forwards
+    }
+}
 
 void colorSortTaskFn(void* param) {
    while (true) {
        if (shouldColorSort) {
-           double hue = intakeOpticalSensor.get_hue();
-           double brightness = intakeOpticalSensor.get_brightness();
-           int proximity = intakeOpticalSensor.get_proximity();
-          
-           // Debug prints for sensor values
-           pros::lcd::print(0, "Hue: %.1f", hue);
-           pros::lcd::print(1, "Brightness: %.1f", brightness);
-           pros::lcd::print(2, "Proximity: %d", proximity);
-          
-           // Check if the detected color is the opponent's color
-           bool isOpponentColor = false;
-           if (!opp_is_blue) {
-               // Blue alliance: detect red rings
-               isOpponentColor = (hue > 0 && hue < 60) || (hue > 280 && hue < 360);
-               pros::lcd::print(3, "Blue Alliance - Detected: %d", isOpponentColor);
-           } else {
-               // Red alliance: detect blue rings
-               isOpponentColor = (hue > 180 && hue < 260);
-               pros::lcd::print(3, "Red Alliance - Detected: %d", isOpponentColor);
-           }
-          
-           // Only flick if we have a good reading and it's not our color
-           if (!isOpponentColor && proximity >= 10 && brightness >= 0.05) {
-               pros::lcd::print(4, "Flicking!");
-               intakeMotor.move_velocity(-600);  // Run intake backwards at full speed
-               pros::delay(600); // Longer flick duration
-               intakeMotor.move_velocity(600);   // Return to normal intake speed
-               pros::delay(200);
-           } else {
-               pros::lcd::print(4, "No ring detected");
-               intakeMotor.move_velocity(600);  // Keep running forwards
-           }
+           colorSortTick();
        } else {
            intakeMotor.move_velocity(0);  // Stop intake when not sorting
        }
@@ -273,6 +286,12 @@ void colorSortTaskFn(void* param) {
    }
 }
 
+void runColorSortFor(int ms) {
+    uint32_t start = pros::millis();
+    while (pros::millis() - start < ms) {
+        colorSortTick();
+    }
+}
 
 void initialize() {
    pros::lcd::initialize(); // initialize brain screen
@@ -290,7 +309,7 @@ void initialize() {
 
 
    // Start color sort task
-//    colorSortTask = new pros::Task(colorSortTaskFn, nullptr, "Color Sort Task");
+   colorSortTask = new pros::Task(colorSortTaskFn, nullptr, "Color Sort Task");
 
 
    // thread to for brain screen and position logging
@@ -409,9 +428,16 @@ void red_pos()
 
 }
 
+void auton_color_sort_test() {
+    chassis.setPose(0, 0, 0);
+    chassis.moveToPose(0, 192, 0, 20000, {.maxSpeed=20});
+    runColorSortFor(20000);
+}
 
 void autonomous() {
-    red_pos();
+    // red_pos();
+
+    auton_color_sort_test();
 }
 
 
@@ -437,8 +463,8 @@ void opcontrol() {
        }
        else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
        {
-        //    shouldColorSort = true;  // Enable color sorting
-        runIntake(1);
+           shouldColorSort = true;  // Enable color sorting
+        // runIntake(1);
 
        }
        else{
