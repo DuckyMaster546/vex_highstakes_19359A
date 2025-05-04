@@ -203,7 +203,7 @@ void liftControl() {
 
 // Add after motor declarations
 pros::Optical intakeOpticalSensor(1);    // Optical sensor for color detection
-bool opp_is_blue = true;  // Set to true for blue alliance, false for red alliance
+bool team_is_blue = false;  // Set to true for blue alliance, false for red alliance
 
 pros::Distance intakeDistanceSensor(8);
 pros::Distance intakeTopDistanceSensor(2);
@@ -245,11 +245,11 @@ void colorSortTick() {
     pros::lcd::print(1, "Brightness: %.1f", brightness);
     pros::lcd::print(2, "Proximity: %d", proximity);
 
-    pros::lcd::print(5, opp_is_blue ? "team red;  dist: %d" : "team blue; dist: %d", distance);
+    pros::lcd::print(5, team_is_blue ? "team red;  dist: %d" : "team blue; dist: %d", distance);
 
     // Check if the detected color is the opponent's color
     bool isOpponentColor = false;
-    if (opp_is_blue) {
+    if (team_is_blue) {
         // Red alliance: detect blue rings
         isOpponentColor = (hue > 180 && hue < 260);
         pros::lcd::print(3, "Red Alliance - Detected: %d", isOpponentColor);
@@ -305,7 +305,7 @@ void colorSortTaskFn(void* param) {
        if (shouldColorSort) {
            colorSortTick();
        } else {
-           intakeMotor.move_velocity(0);  // Stop intake when not sorting
+        //    intakeMotor.move_velocity(0);  // Stop intake when not sorting
        }
        pros::delay(10);
    }
@@ -388,71 +388,79 @@ void auton_tuning_angular()
 
 void red_pos()
 {
-    chassis.moveToPose(-10, 51, -15, 1000, {.lead=0},true); //move to goal
+    setDoinker(DOINKER_LEFT, true); //doinker down
+
+    chassis.moveToPose(-10, 50, -10, 1000, {.lead=0}); //move to goal
+
     setDoinker(DOINKER_RIGHT,true); //doinker up
-    intakeMotor.move_velocity(600);
-    setDoinker(DOINKER_LEFT,true); //doinker down
-    pros::delay(950);
-    setDoinker(DOINKER_LEFT,false);
-    pros::delay(100);
-    intakeMotor.move_velocity(5); //stop intake after grab
-    chassis.moveToPose(-5, 25, -10, 1000, {.forwards = false, .lead=0,},false);
+
+    // chassis.waitUntil(6);
+
+    runColorSortFor(500);
+    // setDoinker(DOINKER_LEFT,false);
+
+    chassis.waitUntil(46);
+
+    intakeMotor.move_velocity(100); //slow intake
+
+    setDoinker(DOINKER_LEFT, false); //doinker down
+
+    chassis.moveToPose(-5, 25, -10, 1000, {.forwards = false, .lead=0,});
+
+    intakeMotor.move_velocity(0); //stop intake
+
+    chassis.waitUntilDone();
+
     setDoinker(DOINKER_LEFT,true);
+
     pros::delay(200);
+    intakeMotor.move_velocity(50);
     chassis.moveToPose(-5, 17, -10, 400, {.forwards = false, .lead=0,},false);
+    intakeMotor.move_velocity(0);
     setDoinker(DOINKER_LEFT,false);
     chassis.turnToHeading(190, 700);
     chassis.moveToPose(-2, 53, 190, 400, {.forwards = false, .lead=0, .earlyExitRange=10},false);
-    chassis.moveToPose(-2, 61, 190, 1250, {.forwards = false, .lead=0, .maxSpeed = 40},true);
-    pros::delay(1000);
-    clamp.set_value(true);
-    chassis.turnToHeading(10, 400);
-    pros::delay(600);
-    intakeMotor.move_velocity(400);
+    chassis.moveToPose(-2, 63, 190, 1250, {.forwards = false, .lead=0, .maxSpeed = 40}, false);
 
-    chassis.moveToPose(5, 15, 10, 1200, {.forwards = false, .lead=0},false);
+    clamp.set_value(true);
+
+    chassis.moveToPose(-2, 53, 190, 500, {.lead=0});
+    intakeMotor.move_velocity(600);
+
+    chassis.turnToHeading(10, 400, {.direction=AngularDirection::CW_CLOCKWISE});
+    pros::delay(600);
+    // intakeMotor.move_velocity(600);
+
+    chassis.moveToPose(5, 15, 10, 1200, {.forwards = false, .lead=0, .minSpeed=127, .earlyExitRange=2}, false);
+
     clamp.set_value(false);
+
     intakeMotor.move_velocity(-100);
     chassis.moveToPose(-5, 38, 80, 1000, {.forwards = true, .lead=0},false);
     chassis.moveToPose(-33, 48, 80, 500, {.forwards = false, .lead=0, .earlyExitRange=15},false);
-    chassis.moveToPose(-45, 49, 80, 600, {.forwards = false, .lead=0 ,.maxSpeed=40},false);
+    chassis.moveToPose(-45, 49, 80, 600, {.forwards = false, .lead=0 ,.maxSpeed=70},false);
     intakeMotor.move_velocity(0);
     pros::delay(300);
-    clamp.set_value(true);
+
+    clamp.set_value(true); // next stake
     pros::delay(300);
+
     chassis.turnToHeading(-20, 600);
-    chassis.moveToPose(-47.5, 65.6, -428, 1200, {.forwards = true, .lead=-2, .maxSpeed=40},false);
-    pros::delay(200);
+    chassis.moveToPose(-45.5, 65, -415, 1200, {.forwards = true, .lead=-2, .maxSpeed=40});
+    chassis.turnToHeading(-30, 200, {}, false);
     setDoinker(DOINKER_LEFT,true);
-    chassis.moveToPose(-40.96, 50.5, -405, 800, {.forwards = false, .lead=0},false);
-    chassis.turnToHeading(-300, 600);
+    pros::delay(200);
+    chassis.moveToPose(-36, 36, -405, 800, {.forwards = false, .lead=0},false);
 
+    pros::delay(100);
+    setDoinker(DOINKER_LEFT, false); //doinker down
+    pros::delay(100);
 
+    chassis.turnToHeading(-390, 600);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    chassis.moveToPose(-45.5, 65, -415, 1200, {.forwards = true, .lead=0});
+    runLadyBrown(1);
+    runColorSortFor(1500);
 
 }
 
@@ -486,7 +494,7 @@ void opcontrol() {
        // intake code
        if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2))
        {
-           shouldColorSort = false;
+        //    shouldColorSort = false;
            runIntake(-1);
        }
        else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_R2))
