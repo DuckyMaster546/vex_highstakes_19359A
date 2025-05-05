@@ -100,7 +100,7 @@ lemlib::Chassis chassis(drivetrain, linearController, angularController, sensors
 
 
 const int numStates = 7;
-int states[numStates] = {35000, 32600,25100, 21500, 19800,  17300,12500};
+int states[numStates] = {35000, 33000,25100, 21500, 19800,  17300,12500};
 #define REST 0
 #define GRAB 1
 #define QUEUE 2
@@ -336,7 +336,6 @@ void initialize() {
 
    // thread to for brain screen and position logging
    pros::Task screenTask([]() {
-    return; // Disable screen task for now
        while (true) {
            // log position telemetry
         // print robot location to the brain screen
@@ -388,82 +387,98 @@ void auton_tuning_angular()
 
 void red_pos()
 {
-    setDoinker(DOINKER_LEFT, true); //doinker down
-
-    chassis.moveToPose(-10, 50, -10, 1000, {.lead=0}); //move to goal
-
+    chassis.moveToPose(-10, 51, -15, 1000, {.lead=0},true); //move to goal
     setDoinker(DOINKER_RIGHT,true); //doinker up
-
-    // chassis.waitUntil(6);
-
-    runColorSortFor(500);
-    // setDoinker(DOINKER_LEFT,false);
-
-    chassis.waitUntil(46);
-
-    intakeMotor.move_velocity(100); //slow intake
-
-    setDoinker(DOINKER_LEFT, false); //doinker down
-
-    chassis.moveToPose(-5, 25, -10, 1000, {.forwards = false, .lead=0,});
-
-    intakeMotor.move_velocity(0); //stop intake
-
-    chassis.waitUntilDone();
-
+    intakeMotor.move_velocity(600);
+    setDoinker(DOINKER_LEFT,true); //doinker down
+    pros::delay(950);
+    setDoinker(DOINKER_LEFT,false);
+    pros::delay(100);
+    intakeMotor.move_velocity(15); //stop intake after grab
+    chassis.moveToPose(-5, 25, -10, 800, {.forwards = false, .lead=0,},false);
     setDoinker(DOINKER_LEFT,true);
-
-    pros::delay(200);
-    intakeMotor.move_velocity(50);
-    chassis.moveToPose(-5, 17, -10, 400, {.forwards = false, .lead=0,},false);
-    intakeMotor.move_velocity(0);
+    pros::delay(50);
+    chassis.moveToPose(0, 17, -10, 400, {.forwards = false, .lead=0,},false);
     setDoinker(DOINKER_LEFT,false);
     chassis.turnToHeading(190, 700);
     chassis.moveToPose(-2, 53, 190, 400, {.forwards = false, .lead=0, .earlyExitRange=10},false);
-    chassis.moveToPose(-2, 63, 190, 1250, {.forwards = false, .lead=0, .maxSpeed = 40}, false);
-
-    clamp.set_value(true);
-
-    chassis.moveToPose(-2, 53, 190, 500, {.lead=0});
+    chassis.moveToPose(-2, 59, 190, 1250, {.forwards = false, .lead=0, .maxSpeed = 40},true);
+    pros::delay(800);
+    clamp.set_value(true); //grab first mogo
+    pros::delay(200);
     intakeMotor.move_velocity(600);
 
-    chassis.turnToHeading(10, 400, {.direction=AngularDirection::CW_CLOCKWISE});
-    pros::delay(600);
-    // intakeMotor.move_velocity(600);
-
-    chassis.moveToPose(5, 15, 10, 1200, {.forwards = false, .lead=0, .minSpeed=127, .earlyExitRange=2}, false);
-
-    clamp.set_value(false);
-
+    chassis.moveToPose(0, 0, -170, 1200, {.forwards = true, .lead=0},false);
+    pros::delay(500);
+    chassis.moveToPose(2, 20, -170, 1400, {.forwards = false, .lead=0},false);
+    clamp.set_value(false); //let go of first mogo
     intakeMotor.move_velocity(-100);
-    chassis.moveToPose(-5, 38, 80, 1000, {.forwards = true, .lead=0},false);
-    chassis.moveToPose(-33, 48, 80, 500, {.forwards = false, .lead=0, .earlyExitRange=15},false);
-    chassis.moveToPose(-45, 49, 80, 600, {.forwards = false, .lead=0 ,.maxSpeed=70},false);
+    chassis.swingToHeading(-50, lemlib::DriveSide::RIGHT, 600);
+    chassis.moveToPose(-40, 40, 130, 700, {.forwards = false, .lead=0},false);
+    chassis.moveToPose(-48, 52, 130, 1100, {.forwards = false, .lead=0, .maxSpeed=60},false);
     intakeMotor.move_velocity(0);
-    pros::delay(300);
+    pros::delay(500);
+    clamp.set_value(true); //grab second moo
+    runColorSortFor(1000);
+    chassis.moveToPose(5, -25, 130, 1000, {.forwards = true, .lead=0},true);
+    runColorSortFor(1000);
+    chassis.moveToPose(-20, -5, 130, 1000, {.forwards = false, .lead=0},true);
+    runColorSortFor(1000);
+    chassis.moveToPose(5, -25, 130, 500, {.forwards = true, .lead=0},true);
+    runColorSortFor(1000);
+    chassis.moveToPose(-20, -5, 130, 1000, {.forwards = false, .lead=0},true);
+    runColorSortFor(1000);
+    chassis.moveToPose(5, -25, 130, 500, {.forwards = true, .lead=0},true);
 
-    clamp.set_value(true); // next stake
-    pros::delay(300);
 
-    chassis.turnToHeading(-20, 600);
-    chassis.moveToPose(-45.5, 65, -415, 1200, {.forwards = true, .lead=-2, .maxSpeed=40});
-    chassis.turnToHeading(-30, 200, {}, false);
-    setDoinker(DOINKER_LEFT,true);
-    pros::delay(200);
-    chassis.moveToPose(-36, 36, -405, 800, {.forwards = false, .lead=0},false);
 
-    pros::delay(100);
-    setDoinker(DOINKER_LEFT, false); //doinker down
-    pros::delay(100);
+    // pros::delay(300);
+    // chassis.turnToHeading(-20, 600);
+    // chassis.moveToPose(-45, 67, -410, 1200, {.forwards = true, .lead=0, .maxSpeed=60},false);
+    // setDoinker(DOINKER_LEFT,true);
+    // chassis.turnToHeading(-430, 200);
+    // pros::delay(300);
+    // chassis.moveToPose(-40, 40, -425, 1200, {.forwards = false, .lead=0},false);
+    // chassis.turnToHeading(160, 600);
+    // pros::delay(500);
+    // setDoinker(DOINKER_LEFT,false);
 
-    chassis.turnToHeading(-390, 600);
 
-    chassis.moveToPose(-45.5, 65, -415, 1200, {.forwards = true, .lead=0});
-    runLadyBrown(1);
-    runColorSortFor(1500);
+
 
 }
 
+void blue_neg() {
+	setDoinker(DOINKER_RIGHT,true);
+	chassis.moveToPose(0, 63, 0, 1500, {.forwards = true, .lead = 0},true);
+	setDoinker(DOINKER_LEFT,true);
+	pros::delay(200);
+	doinkerOpenRight.set_value(false);
+	doinkerCloseRight.set_value(false);
+	intakeMotor.move_velocity(150);
+	pros::delay(1200);
+	intakeMotor.move_velocity(0);
+	setDoinker(DOINKER_LEFT,true);
+	chassis.moveToPose(0, 63, 0, 1500, {.forwards = true, .lead = 0},true);
+	chassis.swingToHeading(40, lemlib::DriveSide::LEFT, 600);
+	chassis.moveToPose(-12, 45,40, 500, {.forwards = false, .lead = 0},false);
+	chassis.moveToPose(-16, 40,40, 600, {.forwards = false, .lead = 0, .maxSpeed=40},false);
+	pros::delay(200);
+    clamp.set_value(true); //grab second moo
+	pros::delay(200);
+	setDoinker(DOINKER_LEFT,false);
+	chassis.moveToPose(15.3, 47.2,66.7, 1100, {.forwards = true, .lead = .5},false);
+	intakeMotor.move_velocity(600);
+
+
+
+
+
+
+
+	
+
+}
 void auton_color_sort_test() {
     chassis.setPose(0, 0, 0);
     // shouldColorSort = true;
@@ -471,10 +486,16 @@ void auton_color_sort_test() {
     runColorSortFor(20000);
 }
 
+void autoajkfdmskgjkew() {
+	runIntakeUntilRingDetected();
+}
+
 void autonomous() {
     auton_init();
 
-    red_pos();
+    blue_neg();
+
+	// autoajkfdmskgjkew();
 
     // auton_color_sort_test();
 }
