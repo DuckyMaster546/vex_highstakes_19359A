@@ -111,7 +111,7 @@ int states[numStates] = {265, 243, 166, 130, 113, 88, 40};
 
 
 int currState = 0;
-int target = REST;
+int target = states[REST];
 
 
 void nextState() {
@@ -246,23 +246,19 @@ void colorSortTick() {
         pros::lcd::print(3, "Red Alliance - Detected: %d", isOpponentColor);
     } else {
         // Blue alliance: detect red rings
-        isOpponentColor = (hue < 40) || (hue > 280);
+        isOpponentColor = (hue < 10) || (hue > 340);
         pros::lcd::print(3, "Blue Alliance - Detected: %d", isOpponentColor);
     }
 
     // Only flick if we have a good reading and it's not our color
     if (!isOpponentColor && proximity >= 10 && distance < 40) {
         pros::lcd::print(4, "Flicking! hue: %.1f", hue);
-        intakeMotor.tare_position();
-        // while (intakeTopDistanceSensor.get() > 20) { // wait until top distance sensor detects the ring
-        //     intakeMotor.move_velocity(600);
-        //     pros::lcd::print(6, "time %d", pros::millis());
-        //     pros::delay(10);
-        // }
-        // so far the top distance sensor has detected ring, then detected no ring, and now flicks
-        intakeMotor.move_velocity(-20);  // Run intake backwards
-        pros::delay(500); // flick duration
-        intakeMotor.move_velocity(600);   // Return to normal intake speed
+
+        intakeMotor.move_velocity(600); // go backwards
+        pros::delay(150);
+        intakeMotor.move_velocity(-600); // go backwards
+        pros::delay(500);
+        intakeMotor.move_velocity(600); // continue on normal speed
     } else {
         pros::lcd::print(4, "No ring detected. hue: %.1f", hue);
         intakeMotor.move_velocity(600);  // Keep running forwards
@@ -272,11 +268,8 @@ void colorSortTick() {
 bool ringDetected() { // detects a ring, regardless of color, and returns true or false based on it
     int proximity = intakeOpticalSensor.get_proximity();
     int distance = intakeDistanceSensor.get();
-    if (proximity >= 10 && distance < 40) {
-        return true; // Ring detected
-    } else {
-        return false; // No ring detected
-    }
+
+    return (proximity >= 10 && distance < 40);
 }
 
 void runIntakeUntilRingDetected(int timeoutMillis = -1, int intakeSpeed = 600) {
@@ -479,16 +472,16 @@ void auton_color_sort_test() {
     runColorSortFor(20000);
 }
 
-void autoajkfdmskgjkew() {
+void auton_ring_hold_test() {
 	runIntakeUntilRingDetected();
 }
 
 void autonomous() {
     auton_init();
 
-    blue_neg();
+    // blue_neg();
 
-	// autoajkfdmskgjkew();
+	auton_ring_hold_test();
 
     // auton_color_sort_test();
 }
@@ -503,7 +496,6 @@ void drive_init()
 
 void opcontrol() {
    drive_init();
-   target = states[REST];
    while (true) {
        // intake code
        if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2))
