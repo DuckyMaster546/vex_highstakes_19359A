@@ -22,7 +22,7 @@ pros::MotorGroup rightMotors({17,-16, 21}, pros::MotorGearset::blue); // right m
 
 
 // motors
-pros::Motor lb(14);
+pros::Motor lb(-14);
 pros::Motor intakeMotor(-15);
 
 
@@ -100,7 +100,7 @@ lemlib::Chassis chassis(drivetrain, linearController, angularController, sensors
 
 
 const int numStates = 7;
-int states[numStates] = {35000, 33000,25100, 21500, 19800,  17300,12500};
+int states[numStates] = {265, 243, 166, 130, 113, 88, 40};
 #define REST 0
 #define GRAB 1
 #define QUEUE 2
@@ -170,40 +170,31 @@ void setDoinker(int side,int state){
 #define DOINKER_CLOSE 1
 #define DOINKER_NEUTRAL 2
 
+double wallStakePCoeff = 1.8;
+double wallStakeICoeff = 0;
+double wallStakeDCoeff = 7;
+
+lemlib::PID wallStakePID(wallStakePCoeff, wallStakeICoeff, wallStakeDCoeff, 0, true);
 
 bool doinkerRightStatus = false;
 bool doinkerLeftStatus = false;
 bool clampStatus = false;
 
+int lastPosLadybrown = 0;
 
-void liftControl() {
-   double kp = 0.0002;
-   if(target == states[GRAB]){
-       kp = 0.0001;
-   }
-   else if(target == states[PREGRAPE]){
-       kp = 0.0001;
-   }
-   else if(target == states[QUEUE]){
-       kp = 0.0001;
-   }
-   int currentPos = rotationSensor.get_position();
-   int error = target - currentPos;
-  
-   if (error > 18000) {
-       error = error - 36000;
-   } else if (error < -18000) {
-       error = error + 36000;
-   }
-  
-   double velocity = kp * error * 100;
-   lb.move_velocity(velocity);
-}
+void liftControl(float speedMultiplier = 1)
+{
+    float current_position = rotationSensor.get_angle() / 100.0;
+    float error = current_position - target;
+    double velocity = wallStakePID.update(error);
+    lb.move_velocity(velocity * speedMultiplier);
 
+    pros::lcd::print(6, "lb pos %f err %f", current_position, error);
+};
 
 // Add after motor declarations
 pros::Optical intakeOpticalSensor(1);    // Optical sensor for color detection
-bool team_is_blue = false;  // Set to true for blue alliance, false for red alliance
+bool team_is_blue = true;  // Set to true for blue alliance, false for red alliance
 
 pros::Distance intakeDistanceSensor(8);
 pros::Distance intakeTopDistanceSensor(2);
@@ -263,11 +254,11 @@ void colorSortTick() {
     if (!isOpponentColor && proximity >= 10 && distance < 40) {
         pros::lcd::print(4, "Flicking! hue: %.1f", hue);
         intakeMotor.tare_position();
-        while (intakeTopDistanceSensor.get() > 20) { // wait until top distance sensor detects the ring
-            intakeMotor.move_velocity(600);
-            pros::lcd::print(6, "time %d", pros::millis());
-            pros::delay(10);
-        }
+        // while (intakeTopDistanceSensor.get() > 20) { // wait until top distance sensor detects the ring
+        //     intakeMotor.move_velocity(600);
+        //     pros::lcd::print(6, "time %d", pros::millis());
+        //     pros::delay(10);
+        // }
         // so far the top distance sensor has detected ring, then detected no ring, and now flicks
         intakeMotor.move_velocity(-20);  // Run intake backwards
         pros::delay(500); // flick duration
@@ -327,11 +318,13 @@ void initialize() {
    // Turn on optical sensor LED
    intakeOpticalSensor.set_led_pwm(100); // Set LED to 100% brightness
 
+   lb.set_brake_mode(pros::motor_brake_mode_e_t::E_MOTOR_BRAKE_BRAKE);
 
-   // Run lift motor negative for 1 second at startup
-   lb.move_velocity(100);
-   pros::delay(500);
-   lb.move_velocity(0);
+
+//    // Run lift motor negative for 1 second at startup
+//    lb.move_velocity(100);
+//    pros::delay(500);
+//    lb.move_velocity(0);
 
 
    // thread to for brain screen and position logging
