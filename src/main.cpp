@@ -189,12 +189,12 @@ void liftControl(float speedMultiplier = 1)
     double velocity = wallStakePID.update(error);
     lb.move_velocity(velocity * speedMultiplier);
 
-    pros::lcd::print(6, "lb pos %f err %f", current_position, error);
+    // pros::lcd::print(6, "lb pos %f err %f", current_position, error);
 };
 
 // Add after motor declarations
 pros::Optical intakeOpticalSensor(1);    // Optical sensor for color detection
-bool team_is_blue = true;  // Set to true for blue alliance, false for red alliance
+bool opp_is_blue = false;  // Set to true for blue alliance, false for red alliance
 
 pros::Distance intakeDistanceSensor(8);
 pros::Distance intakeTopDistanceSensor(2);
@@ -214,7 +214,7 @@ void setDoinker(int side, int state);
 
 
 
-
+bool shouldPrintPoseInfo = true;
 
 
 
@@ -224,7 +224,12 @@ bool shouldColorSort = false;
 pros::Task* colorSortTaskAuton = nullptr;
 pros::Task* colorSortTask = nullptr;
 
-void colorSortTick() {
+/**
+ * @brief checks if opponent ring is detected
+ *
+ * @return returns hue if detected and -1 if not
+ */
+double opp_ring_detected() {
     intakeOpticalSensor.set_led_pwm(100); // Set LED to 100% brightness
     double hue = intakeOpticalSensor.get_hue();
     double brightness = intakeOpticalSensor.get_brightness();
@@ -232,15 +237,15 @@ void colorSortTick() {
     int distance = intakeDistanceSensor.get();
 
     // Debug prints for sensor values
-    pros::lcd::print(0, "Hue: %.1f", hue);
-    pros::lcd::print(1, "Brightness: %.1f", brightness);
-    pros::lcd::print(2, "Proximity: %d", proximity);
+    pros::lcd::print(0, "Hue, Bright: %.1f %.1f", hue, brightness);
+    pros::lcd::print(1, "Proximity: %d", proximity);
+    pros::lcd::print(2, "Distance: %d", distance);
 
-    pros::lcd::print(5, team_is_blue ? "team red;  dist: %d" : "team blue; dist: %d", distance);
+    pros::lcd::print(5, opp_is_blue ? "team red" : "team blue", distance);
 
     // Check if the detected color is the opponent's color
     bool isOpponentColor = false;
-    if (team_is_blue) {
+    if (opp_is_blue) {
         // Red alliance: detect blue rings
         isOpponentColor = (hue > 180 && hue < 260);
         pros::lcd::print(3, "Red Alliance - Detected: %d", isOpponentColor);
@@ -250,17 +255,31 @@ void colorSortTick() {
         pros::lcd::print(3, "Blue Alliance - Detected: %d", isOpponentColor);
     }
 
-    // Only flick if we have a good reading and it's not our color
-    if (!isOpponentColor && proximity >= 10 && distance < 40) {
+    bool detected = (isOpponentColor && proximity >= 10 && distance < 40);
+
+    if (detected) {
+        return hue;
+    }
+    else {
+        return -1;
+    }
+}
+
+void colorSortTick() {
+    double hue = opp_ring_detected();
+
+    if (hue != -1) {
+        shouldPrintPoseInfo = false;
         pros::lcd::print(4, "Flicking! hue: %.1f", hue);
 
-        intakeMotor.move_velocity(600); // go backwards
+        intakeMotor.move_velocity(600); // fwd some time
         pros::delay(150);
         intakeMotor.move_velocity(-600); // go backwards
         pros::delay(500);
         intakeMotor.move_velocity(600); // continue on normal speed
+        shouldPrintPoseInfo = true;
     } else {
-        pros::lcd::print(4, "No ring detected. hue: %.1f", hue);
+        pros::lcd::print(4, "No flick. hue: %.1f", hue);
         intakeMotor.move_velocity(600);  // Keep running forwards
     }
 }
@@ -320,27 +339,21 @@ void initialize() {
 //    lb.move_velocity(0);
 
 
-   // thread to for brain screen and position logging
-   pros::Task screenTask([]() {
-       while (true) {
-           // log position telemetry
-        // print robot location to the brain screen
-        pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
-        pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
-        pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading
-        // log position telemetry
-        lemlib::telemetrySink()->info("Chassis pose: {}", chassis.getPose());
-        // delay to save resources
-        pros::delay(50);
-       }
-   });
-
-
-   pros::Task liftControlTask([]{
-       while (true) {
-           liftControl();
-           pros::delay(10);
-       }
+    // thread to for brain screen and position logging
+    pros::Task screenTask([]() {
+        while (true) {
+            // log position telemetry
+            // print robot location to the brain screen
+            if (shouldPrintPoseInfo) {
+                pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
+                pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
+                pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading
+            }
+            // log position telemetry
+            lemlib::telemetrySink()->info("Chassis pose: {}", chassis.getPose());
+            // delay to save resources
+            pros::delay(50);
+        }
    });
 }
 
@@ -434,27 +447,42 @@ void red_pos()
 
 }
 
-void blue_neg() {
+void red_neg() {
+    setDoinker(DOINKER_LEFT,false);
 	setDoinker(DOINKER_RIGHT,true);
-	chassis.moveToPose(0, 63, 0, 1500, {.forwards = true, .lead = 0},true);
-	setDoinker(DOINKER_LEFT,true);
+	lb.move_velocity(600);
+	pros::delay(600);
+
+	chassis.moveToPose(0, -10, 0, 400, {.forwards= false, .lead = 0}, false);
+	lb.move_velocity(-600);
+	pros::delay(600);
+	lb.move_velocity(0);
+	chassis.moveToPose(-38.1, -34.5, 60, 400, {.forwards= false, .lead = 0}, false);
+    chassis.moveToPose(-38.1, -34.5, 60, 900, {.forwards= false, .lead = 0, .maxSpeed=60}, false);
+
+	pros::delay(300);
+	clamp.set_value(true); //grab second moo
 	pros::delay(200);
-	doinkerOpenRight.set_value(false);
-	doinkerCloseRight.set_value(false);
-	intakeMotor.move_velocity(150);
-	pros::delay(1200);
-	intakeMotor.move_velocity(0);
-	setDoinker(DOINKER_LEFT,true);
-	chassis.moveToPose(0, 63, 0, 1500, {.forwards = true, .lead = 0},true);
-	chassis.swingToHeading(40, lemlib::DriveSide::LEFT, 600);
-	chassis.moveToPose(-12, 45,40, 500, {.forwards = false, .lead = 0},false);
-	chassis.moveToPose(-16, 40,40, 600, {.forwards = false, .lead = 0, .maxSpeed=40},false);
-	pros::delay(200);
-    clamp.set_value(true); //grab second moo
-	pros::delay(200);
-	setDoinker(DOINKER_LEFT,false);
-	chassis.moveToPose(15.3, 47.2,66.7, 1100, {.forwards = true, .lead = .5},false);
-	intakeMotor.move_velocity(600);
+    intakeMotor.move_velocity(600); //stop intake after grab
+	chassis.turnToHeading(186, 500);
+	chassis.moveToPose(-44, -64, 186, 1200, {.forwards= true, .lead = .2}, false);
+    chassis.swingToHeading(150, lemlib::DriveSide::LEFT, 600);
+	chassis.moveToPose(-39, -80, 150, 400, {.forwards= true, .lead = .2}, false);
+	chassis.moveToPose(-38.1, -34.5, 194, 1000, {.forwards= false, .lead = .3}, false);
+    pros::delay(200);
+	chassis.moveToPose(-23, -56, 152, 1000, {.forwards= true, .lead = .3}, false);
+    pros::delay(200);
+    chassis.swingToHeading(92, lemlib::DriveSide::LEFT, 600);
+	chassis.moveToPose(30.6, -60, 92, 1500, {.forwards= true, .lead = 0.3}, false);
+    chassis.moveToPose(20.6, -40, 92, 500, {.forwards= false, .lead = 0}, false);
+    chassis.turnToHeading(157.7, 500);
+	chassis.moveToPose(-62.27, -22.3, 115, 2000, {.forwards= true, .lead = 0}, false);
+
+
+
+
+
+
 
 
 
@@ -465,6 +493,40 @@ void blue_neg() {
 	
 
 }
+
+void blue_neg() {
+    setDoinker(DOINKER_LEFT,false);
+	setDoinker(DOINKER_RIGHT,true);
+	lb.move_velocity(600);
+	pros::delay(600);
+
+	chassis.moveToPose(-0, -10, 0, 400, {.forwards= false, .lead = 0}, false);
+	lb.move_velocity(-600);
+	pros::delay(600);
+	lb.move_velocity(0);
+	chassis.moveToPose(28.6, -34.5, -55.4, 400, {.forwards= false, .lead = 0}, false);
+    chassis.moveToPose(28.6, -34.5, -55.4, 900, {.forwards= false, .lead = 0, .maxSpeed=60}, false);
+
+	pros::delay(300);
+	clamp.set_value(true); //grab second moo
+	pros::delay(200);
+    intakeMotor.move_velocity(600); //stop intake after grab
+	chassis.turnToHeading(-204, 500);
+	chassis.moveToPose(36.3, -65.5, -204, 1200, {.forwards= true, .lead = .2}, false);
+    chassis.swingToHeading(147, lemlib::DriveSide::RIGHT, 600);
+	chassis.moveToPose(37.7, -74, 147, 400, {.forwards= true, .lead = .2}, false);
+	chassis.moveToPose(28.6, -34.5, -148, 1000, {.forwards= false, .lead = .3}, false);
+    pros::delay(200);
+	chassis.moveToPose(19.7, -62, -148, 1000, {.forwards= true, .lead = .3}, false);
+    pros::delay(200);
+    chassis.swingToHeading(-56, lemlib::DriveSide::RIGHT, 600);
+	chassis.moveToPose(-35, -56, -106, 1500, {.forwards= true, .lead = 0.3}, false);
+    chassis.moveToPose(-60.2, -50.5, -104, 500, {.forwards= false, .lead = 0}, false);
+    chassis.turnToHeading(-280, 500);
+	chassis.moveToPose(47, -40, 280, 2000, {.forwards= true, .lead = 0}, false);
+
+}
+
 void auton_color_sort_test() {
     chassis.setPose(0, 0, 0);
     // shouldColorSort = true;
@@ -477,11 +539,13 @@ void auton_ring_hold_test() {
 }
 
 void autonomous() {
-    auton_init();
+    // auton_init();
 
-    // blue_neg();
+    // red_neg();
 
-	auton_ring_hold_test();
+    blue_neg();
+
+	// auton_ring_hold_test();
 
     // auton_color_sort_test();
 }
@@ -491,6 +555,13 @@ void drive_init()
 {
     // Start color sort task
    colorSortTask = new pros::Task(colorSortTaskFn, nullptr, "Color Sort Task");
+
+   pros::Task liftControlTask([]{
+       while (true) {
+           liftControl();
+           pros::delay(10);
+       }
+   });
 }
 
 
