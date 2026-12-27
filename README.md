@@ -140,6 +140,13 @@ pros terminal    # open the serial terminal
 
 Before uploading for a match, check `opp_is_blue` in `src/main.cpp` (marked `CHANGE ON UPLOAD`) so the colour sort rejects the right ring colour.
 
+## Limitations and current status
+
+* **`worlds` branch not merged.** The unmerged `worlds` branch (May 2025) rewires the robot: different drive ports, a single intake motor, and different pneumatics and sensor ports. The port map and behaviour documented here and in `docs/` describe `main` only.
+* **Match autons are not selectable.** `red_negative()`, `blue_negative()`, `red_pos()` and `red_awp()` are implemented, but their selector entries are commented out, and `autonomous()` currently calls `auton_skills()`.
+* **Empty placeholders.** `blue_pos()` and `blue_awp()` can be selected on the brain screen but contain no motions.
+* **Route visualizer caveats.** `swingToHeading` is not drawn, and sensor-based pose resets cannot be predicted (see [docs/auton-routes.md](docs/auton-routes.md)).
+
 ## Repository layout
 
 ```text
