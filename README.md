@@ -10,7 +10,7 @@
 ![VEX](https://img.shields.io/badge/VEX%20V5RC-High%20Stakes%202024--2025-E01E2B)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-[Overview](#overview) · [Highlights](#highlights) · [Architecture](#system--control-architecture) · [Hardware](#hardware--port-map) · [Autonomous](#autonomous-routines--route-visualization) · [Driver controls](#driver-controls) · [Quickstart](#build--upload-quickstart) · [Layout](#repository-layout) · [License](#license--credits)
+[Overview](#overview) · [Highlights](#highlights) · [Architecture](#system--control-architecture) · [Hardware](#hardware--port-map) · [Autonomous](#autonomous-routines--route-visualization) · [Driver controls](#driver-controls) · [Quickstart](#build--upload-quickstart) · [Layout](#repository-layout) · [Docs](#documentation) · [License](#license--credits)
 
 </div>
 
@@ -185,6 +185,14 @@ vex_highstakes_19359A/
 ├── .gitignore
 └── LICENSE
 ```
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [docs/hardware-map.md](docs/hardware-map.md) | Smart ports, ADI pneumatics, tracking-wheel odometry, distance-sensor pose reset, chassis and Lady Brown PID constants, colour-sort state machine, driver controls |
+| [docs/auton-routes.md](docs/auton-routes.md) | Active autonomous, brain-screen selector mapping, every match routine, skills `part1`–`part9` breakdown, tuning routines, route visualizer guide |
+| [docs/routes/](docs/routes/) | LemLib motion commands for `auton_skills`, `red_negative`, `blue_negative`, `red_pos` and `red_awp`, ready to paste into [Route-Visualizer-for-LemLib](https://github.com/the-akze/Route-Visualizer-for-LemLib) |
 
 ## License & credits
 
