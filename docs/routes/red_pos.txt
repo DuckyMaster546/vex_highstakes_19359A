@@ -1,0 +1,10 @@
+chassis.setPose(0, 0, -25.52);
+chassis.moveToPoint(-11.096, 24.047, 750, {.forwards = true, .maxSpeed = 127,.minSpeed=127}, true);
+chassis.moveToPoint(-10, 12,900, {.forwards = false, .maxSpeed = 127,.minSpeed=127}, true);
+chassis.moveToPoint(-10, 10, 500, {.forwards = false, .maxSpeed = 127,.minSpeed=127}, true);
+chassis.turnToHeading(180,500);
+chassis.moveToPoint(-4, 22,600, {.forwards = false, .maxSpeed = 127,.minSpeed=90}, true);
+chassis.moveToPoint(-2, 22,800, {.forwards = true, .maxSpeed = 127,.minSpeed=100}, true);
+chassis.turnToHeading(0,500,{.direction=dir_ccw});
+chassis.moveToPoint(-1.75, 24.5,1500, {.forwards = true, .maxSpeed = 127,.minSpeed=100}, true);
+chassis.swingToHeading(50.97,lemlib::DriveSide::RIGHT,700);
