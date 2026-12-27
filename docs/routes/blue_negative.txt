@@ -1,0 +1,16 @@
+chassis.setPose(0,0,0);
+chassis.moveToPose(0,-15 ,0,1500,{.forwards = false,.minSpeed=90});
+chassis.moveToPose(30, -20, -120, 1000, {.forwards=false, .lead=.2, .minSpeed=60});
+chassis.turnToHeading(-135,500);
+chassis.moveToPoint(17, -41, 750, {.forwards = true, .maxSpeed = 50}, false);
+chassis.turnToHeading(-220,500);
+chassis.moveToPoint(34.94, -47.68, 750, {.forwards = true, .maxSpeed = 50}, false);
+chassis.moveToPoint(22, -35, 750, {.forwards = false, .maxSpeed = 50}, false);
+chassis.turnToHeading(-217,500);
+chassis.moveToPoint(30, -50, 750, {.forwards = true, .maxSpeed = 90}, false);
+chassis.moveToPoint(19, -34, 750, {.forwards = false, .maxSpeed = 90}, false);
+chassis.turnToHeading(354,500);
+chassis.moveToPoint(20.27, 22.71, 2000, {.forwards = true, .maxSpeed = 90}, false);
+chassis.turnToHeading(-229,500);
+chassis.moveToPoint(31.3, 7.6, 750, {.forwards = true, .maxSpeed = 90}, false);
+chassis.turnToHeading(-243,500);

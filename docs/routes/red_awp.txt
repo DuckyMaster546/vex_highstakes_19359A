@@ -1,0 +1,5 @@
+chassis.setPose(-62.5, 12, -90);
+chassis.moveToPose(-58, 15, 220, 1000, {.forwards=false, .lead=.6, .minSpeed=50});
+chassis.moveToPose(-26, 23, -110, 1000, {.forwards=false, .lead=.6, .minSpeed=90});
+chassis.turnToHeading(0, 500, {}, false);
+chassis.moveToPose(-25, 42, 0, 1000, {.forwards=false, .lead=.6, .minSpeed=90});
