@@ -185,6 +185,6 @@ vex_highstakes_19359A/
 
 Released under the [MIT License](LICENSE).
 
-- **Team 19359A**, VEX V5RC High Stakes 2024–2025. Commit history includes contributions from Akshat S ([the-akze](https://github.com/the-akze)), [DuckyMaster546](https://github.com/DuckyMaster546) and Kidnapper.
+- **Team 19359A**, VEX V5RC High Stakes 2024–2025. Robot code co-developed by Daksh Jain ([@DuckyMaster546](https://github.com/DuckyMaster546)) and Akshat Sehgal ([@the-akze](https://github.com/the-akze)).
 - Built on [PROS](https://pros.cs.purdue.edu/) and [LemLib](https://lemlib.readthedocs.io/).
 - Route visualization: [Route-Visualizer-for-LemLib](https://github.com/the-akze/Route-Visualizer-for-LemLib) by Akshat S.
