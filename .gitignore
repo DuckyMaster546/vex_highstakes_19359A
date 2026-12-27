@@ -19,3 +19,9 @@ temp.errors
 # other
 .idea/
 .DS_Store
+# PROS dependency files
+*.d
+
+# macOS / editor junk
+._*
+*.swp

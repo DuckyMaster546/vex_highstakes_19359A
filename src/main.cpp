@@ -1,3 +1,23 @@
+/**
+ * Team 19359A - VEX V5 Robotics Competition 2024-2025: High Stakes
+ *
+ * Single-file robot program built on PROS 4.1.1 and LemLib 0.5.5.
+ *
+ * Layout of this file:
+ *   - Hardware declarations: pneumatics, drive/mechanism motors, IMU, rotation,
+ *     optical and distance sensors
+ *   - LemLib chassis: tracking wheels, drivetrain, odometry sensors, lateral and
+ *     angular PID controller settings
+ *   - Lady Brown (wall stake) position PID and mechanism helper macros
+ *   - Distance-sensor odometry reset and intake colour-sort state machine
+ *   - Brain-screen autonomous selector and match autonomous routines
+ *   - Programming skills routine (auton_skills) and tuning routines
+ *   - Driver control (opcontrol)
+ *
+ * See docs/hardware-map.md and docs/auton-routes.md for the port map,
+ * controller bindings and autonomous route breakdown.
+ */
+
 #include "fmt/format.h"
 #include "lemlib/api.hpp"
 #include "liblvgl/llemu.hpp"
