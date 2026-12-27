@@ -1,28 +1,8 @@
-<div align="center">
-
 # VEX V5RC High Stakes · Team 19359A
 
-**Competition robot code for the 2024–2025 VEX V5 Robotics Competition season: a 6-motor LemLib drivetrain, tracking-wheel odometry, PID-controlled Lady Brown, colour-sorting intake, and a nine-part programming skills autonomous.**
+Team 19359A's robot program for **High Stakes**, the 2024–2025 VEX V5 Robotics Competition game. It is a PROS project (kernel **4.1.1**) using **LemLib 0.5.5** for tracking-wheel odometry, PID motion and `moveToPose` paths, with a 6-motor tank drivetrain, a PID-controlled Lady Brown wall stake mechanism, a colour-sorting intake, pneumatic subsystems, and a nine-part programming skills autonomous. All robot logic lives in `src/main.cpp`.
 
-![C++](https://img.shields.io/badge/C%2B%2B-PROS-00599C?logo=cplusplus&logoColor=white)
-![PROS](https://img.shields.io/badge/PROS-kernel%204.1.1-6C3FC5)
-![LemLib](https://img.shields.io/badge/LemLib-0.5.5-FF6B35)
-![VEX](https://img.shields.io/badge/VEX%20V5RC-High%20Stakes%202024--2025-E01E2B)
-![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-
-[Overview](#overview) · [Highlights](#highlights) · [Architecture](#system--control-architecture) · [Hardware](#hardware--port-map) · [Autonomous](#autonomous-routines--route-visualization) · [Driver controls](#driver-controls) · [Quickstart](#build--upload-quickstart) · [Layout](#repository-layout) · [Docs](#documentation) · [License](#license--credits)
-
-</div>
-
----
-
-## Overview
-
-This repository holds Team **19359A**'s robot program for **High Stakes**, the 2024–2025 VEX V5 Robotics Competition game. It is a PROS project (kernel **4.1.1**) using **LemLib 0.5.5** for odometry, PID motion and `moveToPose` paths. All robot logic lives in a single file, [`src/main.cpp`](src/main.cpp), covering hardware setup, the LemLib chassis, subsystem control, autonomous routines and driver control.
-
-The code on `main` is the version from the March 2025 state competition push. Its final commit adds a closing move to the programming skills routine.
-
-> **Branch note:** the unmerged `worlds` branch (May 2025) contains a later rewrite with a different port layout. Everything documented here describes `main`.
+`main` holds the version from the March 2025 state competition push; its final commit adds a closing move to the programming skills routine. The unmerged `worlds` branch (May 2025) is a later rewrite with a different port layout, so everything documented here describes `main`.
 
 ## Highlights
 
@@ -159,6 +139,13 @@ pros terminal    # open the serial terminal
 ```
 
 Before uploading for a match, check `opp_is_blue` in `src/main.cpp` (marked `CHANGE ON UPLOAD`) so the colour sort rejects the right ring colour.
+
+## Limitations and current status
+
+* **`worlds` branch not merged.** The unmerged `worlds` branch (May 2025) rewires the robot: different drive ports, a single intake motor, and different pneumatics and sensor ports. The port map and behaviour documented here and in `docs/` describe `main` only.
+* **Match autons are not selectable.** `red_negative()`, `blue_negative()`, `red_pos()` and `red_awp()` are implemented, but their selector entries are commented out, and `autonomous()` currently calls `auton_skills()`.
+* **Empty placeholders.** `blue_pos()` and `blue_awp()` can be selected on the brain screen but contain no motions.
+* **Route visualizer caveats.** `swingToHeading` is not drawn, and sensor-based pose resets cannot be predicted (see [docs/auton-routes.md](docs/auton-routes.md)).
 
 ## Repository layout
 
